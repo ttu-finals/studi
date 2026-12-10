@@ -23,6 +23,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-series: var(--series);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -81,6 +82,8 @@
   --chart-3: #1e2f4a;
   --chart-4: #64748b;
   --chart-5: #cbd5e1;
+  /* Single-series data colour, validated (dataviz validator) against the card surface. */
+  --series: #0f9d8f;
   --radius: 0.625rem;
   /* Coral: fills, bars, icons, glows (3.3:1 on white, so not for small text). */
   --brand: #ff4d2e;
@@ -126,6 +129,7 @@
   --chart-3: #cbd5e1;
   --chart-4: #64748b;
   --chart-5: #1e2f4a;
+  --series: #12ab9d;
   --brand: #ff4d2e;
   --brand-foreground: #0b1220;
   --brand-soft: #3a1d1a;

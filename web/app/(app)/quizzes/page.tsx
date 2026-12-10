@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Brain, ChevronRight, FileText, Sparkles } from "lucide-react";
+import { Brain, ChevronRight, FileText, Sparkles, TrendingUp } from "lucide-react";
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { UpgradeButton } from "../account/plan-buttons";
@@ -54,11 +54,24 @@ async function QuizzesContent() {
       {isPremium ? <NewQuizForm documents={docs ?? []} /> : <Upsell />}
 
       {attempts.length > 0 && (
-        <section className="grid grid-cols-3 gap-3">
-          <Stat label="Quizzes taken" value={String(attempts.length)} />
-          <Stat label="Avg. score" value={average === null ? "–" : `${average}%`} />
-          <Stat label="Quizzes made" value={String(list.length)} />
-        </section>
+        <Link
+          href="/quizzes/progress"
+          className="group flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-foreground/20 sm:p-5"
+        >
+          <span className="flex items-center justify-between">
+            <span className="flex items-center gap-2 font-semibold">
+              <TrendingUp className="size-4 text-brand-ink" /> Your progress
+            </span>
+            <span className="flex items-center gap-1 text-sm text-muted-foreground group-hover:text-foreground">
+              See insights <ChevronRight className="size-4" />
+            </span>
+          </span>
+          <span className="grid grid-cols-3 gap-3">
+            <Stat label="Quizzes taken" value={String(attempts.length)} />
+            <Stat label="Avg. score" value={average === null ? "–" : `${average}%`} />
+            <Stat label="Quizzes made" value={String(list.length)} />
+          </span>
+        </Link>
       )}
 
       {list.length > 0 && (
@@ -126,10 +139,10 @@ async function QuizzesContent() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border bg-card p-3 sm:p-4">
-      <p className="text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
+    <span className="flex flex-col rounded-xl bg-muted/60 p-3">
+      <span className="text-xl font-semibold tabular-nums sm:text-2xl">{value}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+    </span>
   );
 }
 

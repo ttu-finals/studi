@@ -25,9 +25,9 @@ export const PLANS: Record<
       "PDFs up to 50 MB",
       "200 questions a day",
       "Revision quizzes from your notes, with scores",
+      "Progress insights: mastery per document and what to revise",
       "Answers with sources from your files",
     ],
-    comingSoon: ["Progress insights across subjects"],
   },
 };
 
