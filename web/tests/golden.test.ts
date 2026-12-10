@@ -7,7 +7,7 @@ import { isBlank, sanitizeForPostgres } from "@/lib/ingest/dotnet-text";
 
 /**
  * Golden tests: outputs were produced by the original .NET PdfTextCleaner and chunking
- * strategies (tools/GoldenDump). The TypeScript port must match them exactly.
+ * strategies (tools/GoldenDump, in the legacy-dotnet-android tag). The TypeScript port must match them exactly.
  *  - synthetic/: hand-written edge cases (committed)
  *  - private/:   real PDFs' extracted text (gitignored; skipped when absent)
  * Where the port deliberately fixes a .NET bug, a reviewed chunks.<type>.expected.json

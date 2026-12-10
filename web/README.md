@@ -39,8 +39,8 @@ select vault.create_secret('<same value as CRON_SECRET>', 'cron_secret');
 ```
 Locally the URL is `http://host.docker.internal:3000/api/ingest/tick` (the database runs in Docker).
 
-Golden tests (`tests/golden/`) check the TypeScript cleaner/chunkers against the original .NET code (`../tools/GoldenDump`). Real-PDF fixtures go in `tests/golden/private/` (gitignored); create one with
-`dotnet run --project ../tools/GoldenDump -- pdf <file.pdf> tests/golden/private/<name>`.
+Golden tests (`tests/golden/`) check the TypeScript cleaner/chunkers against outputs of the original .NET code. Real-PDF fixtures go in `tests/golden/private/` (gitignored). The generator, `tools/GoldenDump`, was removed with the .NET code; to make new fixtures, check out the `legacy-dotnet-android` tag and run
+`dotnet run --project tools/GoldenDump -- pdf <file.pdf> <out-dir>` there.
 
 ## Chat
 

@@ -1,9 +1,0 @@
-{
-  "theme": "neutral",
-  "themeVariables": { "fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "15px" },
-  "flowchart": { "useMaxWidth": false, "htmlLabels": true },
-  "sequence": { "useMaxWidth": false },
-  "er": { "useMaxWidth": false },
-  "class": { "useMaxWidth": false },
-  "gantt": { "useMaxWidth": false }
-}

@@ -1,29 +1,17 @@
-## .NET build output
-bin/
-obj/
-*.user
-
-## Rider / VS
+## Editors
 .idea/
 .vs/
+*.user
 
-## Local uploads (stored PDFs)
-uploads/
-src/RagApi/uploads/
-
-## Env / secrets
+## Secrets
 *.env
-appsettings.*.Local.json
+
+## Old app's local files (not tracked; the code is in the legacy-dotnet-android tag)
+/src/
+/android/
 
 ## OS
 .DS_Store
-
-## Android / Gradle
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-*.apk
 
 ## Node / Next.js
 node_modules/
