@@ -59,7 +59,7 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "chunk_count": number,"created_at": string,"embedded_count": number,"embedding_dims": number | null,"embedding_model": string | null,"error": string | null,"id": string,"locked_until": string | null,"original_file_name": string,"pdf_path": string | null,"processed_at": string | null,"status": Database["public"]['Enums']["document_status"],"text_path": string | null,"title": string,"type": Database["public"]['Enums']["document_type"],"user_id": string
+                    "chunk_count": number,"created_at": string,"embedded_count": number,"embedding_dims": number | null,"embedding_model": string | null,"error": string | null,"id": string,"locked_until": string | null,"original_file_name": string,"pdf_path": string,"processed_at": string | null,"status": Database["public"]['Enums']["document_status"],"text_path": string,"title": string,"type": Database["public"]['Enums']["document_type"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {

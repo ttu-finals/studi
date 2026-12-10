@@ -1,0 +1,130 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { DOCUMENT_TYPE_LABELS, type DocumentStatus, type DocumentType } from "@/lib/ingest/limits";
+import { createClient } from "@/lib/supabase/browser";
+import { deleteDocument, startIngestion } from "./actions";
+
+export type DocumentRow = {
+  id: string;
+  title: string;
+  type: DocumentType;
+  status: DocumentStatus;
+  error: string | null;
+  chunk_count: number;
+  embedded_count: number;
+  created_at: string;
+};
+
+const STATUS: Record<DocumentStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  uploading: { label: "Uploading", variant: "outline" },
+  queued: { label: "Queued", variant: "secondary" },
+  processing: { label: "Indexing", variant: "secondary" },
+  ready: { label: "Ready", variant: "default" },
+  failed: { label: "Failed", variant: "destructive" },
+};
+
+/** Lists the user's documents and follows status/progress live through Supabase Realtime (RLS applies). */
+export function DocumentList({ initial, userId }: { initial: DocumentRow[]; userId: string }) {
+  const [docs, setDocs] = useState(initial);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`documents:${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "documents", filter: `user_id=eq.${userId}` },
+        (payload) => {
+          setDocs((current) => {
+            if (payload.eventType === "DELETE") return current.filter((d) => d.id !== payload.old.id);
+            const row = payload.new as DocumentRow;
+            const rest = current.filter((d) => d.id !== row.id);
+            return [row, ...rest].sort((a, b) => b.created_at.localeCompare(a.created_at));
+          });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  if (docs.length === 0) {
+    return <p className="text-sm text-muted-foreground">No documents yet. Upload a PDF to get started.</p>;
+  }
+
+  return (
+    <ul className="flex flex-col divide-y rounded-xl border">
+      {docs.map((doc) => (
+        <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
+      ))}
+    </ul>
+  );
+}
+
+function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const status = STATUS[doc.status];
+  const indexing = doc.status === "queued" || doc.status === "processing";
+  const percent = doc.chunk_count > 0 ? Math.round((doc.embedded_count / doc.chunk_count) * 100) : 0;
+
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
+    setActionError(null);
+    startTransition(async () => {
+      const result = await action();
+      if (!result.ok) setActionError(result.error ?? "Something went wrong.");
+      else after?.();
+    });
+  }
+
+  return (
+    <li className="flex flex-col gap-2 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{doc.title}</p>
+          <p className="text-xs text-muted-foreground">{DOCUMENT_TYPE_LABELS[doc.type]}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={status.variant}>{status.label}</Badge>
+          {doc.status === "failed" && (
+            <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => startIngestion(doc.id))}>
+              Retry
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              if (confirm(`Delete “${doc.title}”?`)) run(() => deleteDocument(doc.id), onRemoved);
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      </div>
+
+      {indexing && (
+        <div className="flex flex-col gap-1">
+          <Progress value={percent} aria-label={`Indexing ${doc.title}`} />
+          <p className="text-xs text-muted-foreground">
+            {doc.chunk_count > 0
+              ? `${doc.embedded_count} of ${doc.chunk_count} passages indexed (${percent}%). Large documents can take a few minutes.`
+              : "Waiting to start…"}
+          </p>
+        </div>
+      )}
+      {doc.status === "failed" && doc.error && <p className="text-sm text-destructive">{doc.error}</p>}
+      {actionError && (
+        <p role="alert" className="text-sm text-destructive">
+          {actionError}
+        </p>
+      )}
+    </li>
+  );
+}

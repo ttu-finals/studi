@@ -25,7 +25,8 @@ const API = "https://generativelanguage.googleapis.com/v1beta";
 /** Batch-embeds texts with Gemini. Throws RateLimitError / Transient / Permanent errors. */
 export const geminiEmbed: Embedder = async (texts, { taskType, title }) => {
   const key = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (!key) throw new PermanentEmbeddingError("GOOGLE_GENERATIVE_AI_API_KEY is not set");
+  // A missing key is a deployment problem, not the document's: retry later instead of failing it.
+  if (!key) throw new TransientEmbeddingError("GOOGLE_GENERATIVE_AI_API_KEY is not set");
   if (texts.length === 0) return [];
   if (texts.length > EMBED_BATCH_SIZE) throw new Error(`at most ${EMBED_BATCH_SIZE} texts per batch`);
 

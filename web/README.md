@@ -24,18 +24,37 @@ Next.js 16 + Supabase rewrite of RagApi. Plan: [../docs/PWA_MIGRATION_PLAN.md](.
 - Users can only write the columns they need (e.g. document `title`); status, counts and chunks are written by server code with the secret key.
 - Push to the hosted project: `pnpm db link --project-ref <ref>` then `pnpm db db push`.
 
+## Document ingestion
+
+Upload flow: the browser checks the file (≤ 50 MB, starts with `%PDF-`), uploads the PDF straight to Storage, extracts text with pdf.js (page by page, with progress) and uploads it as `.txt`. The server then cleans and chunks the text (`lib/ingest/`), stores the chunks and embeds them in batches of 100 with Gemini (`gemini-embedding-001`, 768 dims).
+
+Embedding is resumable: progress lives in the database, a lease stops two runners working on one document, and a 429 pauses the document until its retry time. Work continues from:
+- `after()` right after upload, and
+- `pg_cron` every minute → `pg_net` → `POST /api/ingest/tick` (only while documents are waiting).
+
+The tick needs two Vault secrets in each Supabase environment (SQL editor):
+```sql
+select vault.create_secret('https://<your-app>/api/ingest/tick', 'ingest_tick_url');
+select vault.create_secret('<same value as CRON_SECRET>', 'cron_secret');
+```
+Locally the URL is `http://host.docker.internal:3000/api/ingest/tick` (the database runs in Docker).
+
+Golden tests (`tests/golden/`) check the TypeScript cleaner/chunkers against the original .NET code (`../tools/GoldenDump`). Real-PDF fixtures go in `tests/golden/private/` (gitignored); create one with
+`dotnet run --project ../tools/GoldenDump -- pdf <file.pdf> tests/golden/private/<name>`.
+
 ## Hosted (Supabase + Vercel)
 
 - Supabase dashboard → Authentication → Sign In / Providers → Google: paste client id and secret; disable Email.
 - Authentication → URL Configuration: Site URL = production URL; Redirect URLs = `http://localhost:3000/auth/callback`, `https://*-<vercel-team>.vercel.app/auth/callback`, production `/auth/callback`.
-- Vercel project root directory: `web`. Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (Production + Preview).
+- Vercel project root directory: `web`. Env vars (Production + Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `CRON_SECRET` (e.g. `openssl rand -hex 32`).
+- Set the Vault secrets above with the production URL.
 
 ## Scripts
 
 | Command | What |
 |---|---|
 | `pnpm dev` / `pnpm build` | Next.js |
-| `pnpm test` | Vitest unit tests (`tests/`) |
+| `pnpm test` | Vitest: unit, golden and (with the local stack running) ingestion integration tests |
 | `pnpm typecheck` / `pnpm lint` | Types and ESLint |
 | `pnpm db <cmd>` | Supabase CLI (`start`, `stop`, `status`, `migration new`, `db reset`) |
 | `pnpm db test db` | pgTAP RLS tests (`supabase/tests/database/`) — needs the local stack |

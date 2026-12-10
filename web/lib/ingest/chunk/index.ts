@@ -1,4 +1,3 @@
-import type { Database } from "@/lib/supabase/database.types";
 import { isBlank, sanitizeForPostgres } from "../dotnet-text";
 import { chunkSentences } from "./onepager";
 import { chunkParagraphs } from "./paragraph";
@@ -6,7 +5,8 @@ import { chunkPasco } from "./pasco";
 import { packParagraphs } from "./pack";
 import { splitLong } from "./split-long";
 
-export type DocumentType = Database["public"]["Enums"]["document_type"];
+export type { DocumentType } from "../limits";
+import type { DocumentType } from "../limits";
 
 /** Chunking strategy per document type (handouts and manuals both split by paragraph). */
 export const strategies: Record<DocumentType, (content: string) => string[]> = {
