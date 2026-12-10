@@ -1,4 +1,4 @@
-# RagApp (PWA)
+# Studi (PWA)
 
 Next.js 16 + Supabase rewrite of RagApi. Plan: [../docs/PWA_MIGRATION_PLAN.md](../docs/PWA_MIGRATION_PLAN.md).
 

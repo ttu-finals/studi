@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RagApp",
+  title: "Studi",
   description: "Ask questions about your study documents",
 };
 
