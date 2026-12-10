@@ -8,6 +8,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function newChat() {
   const { supabase } = await requireUser();
+
+  // Reuse a chat that was opened but never used, so empty "New chat" rows don't pile up.
+  const { data: recent } = await supabase
+    .from("conversations")
+    .select("id, messages(count)")
+    .order("updated_at", { ascending: false })
+    .limit(20);
+  const unused = recent?.find((c) => c.messages[0]?.count === 0);
+  if (unused) redirect(`/chat/${unused.id}`);
+
   const { data, error } = await supabase.from("conversations").insert({}).select("id").single();
   if (error) {
     console.error("newChat failed:", error.message);

@@ -5,6 +5,7 @@ import { DefaultChatTransport } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
@@ -243,27 +244,40 @@ function ChatHeader({ id, title }: { id: string; title: string }) {
         </form>
       ) : (
         <>
-          <h1 className="truncate text-sm font-medium">{title}</h1>
-          <div className="flex gap-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <Link
+              href="/chat"
+              aria-label="All chats"
+              className="-ml-2 flex shrink-0 items-center rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
+            >
+              <ChevronLeft className="size-5" />
+            </Link>
+            <h1 className="truncate text-sm font-medium">{title}</h1>
+          </div>
+          <div className="flex shrink-0 gap-1">
             <Button
               size="sm"
               variant="ghost"
+              aria-label="Rename chat"
               onClick={() => {
                 setValue(title);
                 setEditing(true);
               }}
             >
-              Rename
+              <Pencil className="sm:hidden" />
+              <span className="hidden sm:inline">Rename</span>
             </Button>
             <Button
               size="sm"
               variant="ghost"
+              aria-label="Delete chat"
               disabled={pending}
               onClick={() => {
                 if (confirm("Delete this chat?")) startTransition(() => deleteConversation(id));
               }}
             >
-              Delete
+              <Trash2 className="sm:hidden" />
+              <span className="hidden sm:inline">Delete</span>
             </Button>
           </div>
         </>
