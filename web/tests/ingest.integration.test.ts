@@ -47,6 +47,8 @@ describe.skipIf(!reachable)("ingestion (local Supabase)", () => {
     });
     if (error) throw error;
     userId = data.user.id;
+    // This suite creates more documents than the Free plan's cap of 5.
+    await db.from("profiles").update({ plan: "premium" }).eq("id", userId);
   });
 
   afterAll(async () => {

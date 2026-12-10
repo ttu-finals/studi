@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"display_name": string | null,"id": string,"school_id": string | null,"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"display_name": string | null,"id": string,"plan": Database["public"]['Enums']["plan_tier"],"premium_waitlist_at": string | null,"school_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"display_name"?: string | null,"id": string,"school_id"?: string | null,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"display_name"?: string | null,"id": string,"plan"?: Database["public"]['Enums']["plan_tier"],"premium_waitlist_at"?: string | null,"school_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"display_name"?: string | null,"id"?: string,"school_id"?: string | null,"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"display_name"?: string | null,"id"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"premium_waitlist_at"?: string | null,"school_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -152,11 +152,14 @@ isOneToOne: false
                            },
 "consume_chat_quota":
 { Args: Record<PropertyKey, never>; Returns: {
-              "allowed": boolean,"retry_after_seconds": number
+              "allowed": boolean,"reason": string,"retry_after_seconds": number
             }[]
                            },
 "fail_document":
 { Args: { "p_document_id": string,"p_error": string }; Returns: undefined
+                           },
+"join_premium_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "kick_ingestion":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -164,6 +167,16 @@ isOneToOne: false
 "match_chunks":
 { Args: { "document_ids"?: (string)[],"match_count"?: number,"query_embedding": unknown }; Returns: {
               "chunk_index": number,"content": string,"document_id": string,"id": number,"similarity": number,"title": string
+            }[]
+                           },
+"my_plan":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "daily_questions": number,"documents_used": number,"max_documents": number,"max_pdf_bytes": number,"on_waitlist": boolean,"plan": Database["public"]['Enums']["plan_tier"],"questions_used_today": number
+            }[]
+                           },
+"plan_limits":
+{ Args: { "p_plan": Database["public"]['Enums']["plan_tier"] }; Returns: {
+              "daily_questions": number,"max_documents": number,"max_pdf_bytes": number
             }[]
                            },
 "queue_document":
@@ -177,12 +190,15 @@ isOneToOne: false
               "chunk_count": number,"done": boolean,"embedded_count": number
             }[]
                            },
+"user_plan":
+{ Args: { "p_user": string }; Returns: Database["public"]['Enums']["plan_tier"]
+                           },
 "write_document_chunks":
 { Args: { "p_chunks": (string)[],"p_document_id": string,"p_offset": number }; Returns: undefined
                            }
           }
           Enums: {
-            "document_status": "uploading"|"queued"|"processing"|"ready"|"failed","document_type": "pasco"|"handout"|"onepager"|"manual","message_role": "user"|"assistant"
+            "document_status": "uploading"|"queued"|"processing"|"ready"|"failed","document_type": "pasco"|"handout"|"onepager"|"manual","message_role": "user"|"assistant","plan_tier": "free"|"premium"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -302,7 +318,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "document_status": ["uploading", "queued", "processing", "ready", "failed"],"document_type": ["pasco", "handout", "onepager", "manual"],"message_role": ["user", "assistant"]
+            "document_status": ["uploading", "queued", "processing", "ready", "failed"],"document_type": ["pasco", "handout", "onepager", "manual"],"message_role": ["user", "assistant"],"plan_tier": ["free", "premium"]
           }
         }
 } as const

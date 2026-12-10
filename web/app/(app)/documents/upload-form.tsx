@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS, MAX_PDF_BYTES } from "@/lib/ingest/limits";
+import { DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS } from "@/lib/ingest/limits";
+import { formatMegabytes, type PlanTier } from "@/lib/plans";
 import { extractPdfInBrowser } from "@/lib/pdf/browser";
 import { createClient } from "@/lib/supabase/browser";
 import { createDocument, markExtractionFailed, startIngestion } from "./actions";
@@ -14,14 +17,15 @@ type Stage =
   | { kind: "idle" }
   | { kind: "working"; label: string; progress?: number }
   | { kind: "done" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; upgrade?: boolean };
 
 async function looksLikePdf(file: File) {
   const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
   return new TextDecoder().decode(head) === "%PDF-";
 }
 
-export function UploadForm() {
+export function UploadForm({ plan, maxPdfBytes }: { plan: PlanTier; maxPdfBytes: number }) {
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [title, setTitle] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -34,12 +38,18 @@ export function UploadForm() {
     const type = String(form.get("type") ?? "");
 
     if (!(file instanceof File) || file.size === 0) return setStage({ kind: "error", message: "Choose a PDF file." });
-    if (file.size > MAX_PDF_BYTES) return setStage({ kind: "error", message: "PDFs must be 50 MB or smaller." });
+    if (file.size > maxPdfBytes) {
+      return setStage(
+        plan === "free"
+          ? { kind: "error", upgrade: true, message: `On the Free plan PDFs can be up to ${formatMegabytes(maxPdfBytes)}. Premium allows up to 50 MB.` }
+          : { kind: "error", message: `PDFs must be ${formatMegabytes(maxPdfBytes)} or smaller.` },
+      );
+    }
     if (!(await looksLikePdf(file))) return setStage({ kind: "error", message: "That file isn't a PDF." });
 
     setStage({ kind: "working", label: "Creating document…" });
     const created = await createDocument({ title: title.trim(), type, fileName: file.name, size: file.size });
-    if (!created.ok) return setStage({ kind: "error", message: created.error });
+    if (!created.ok) return setStage({ kind: "error", message: created.error, upgrade: created.upgrade });
 
     const storage = createClient().storage.from("documents");
 
@@ -78,11 +88,12 @@ export function UploadForm() {
 
     setStage({ kind: "working", label: "Starting processing…" });
     const started = await startIngestion(created.id);
-    if (!started.ok) return setStage({ kind: "error", message: started.error });
+    if (!started.ok) return setStage({ kind: "error", message: started.error, upgrade: started.upgrade });
 
     formRef.current?.reset();
     setTitle("");
     setStage({ kind: "done" });
+    router.refresh(); // updates the "documents used" line
   }
 
   return (
@@ -146,7 +157,12 @@ export function UploadForm() {
       )}
       {stage.kind === "error" && (
         <p role="alert" className="text-sm text-destructive">
-          {stage.message}
+          {stage.message}{" "}
+          {stage.upgrade && (
+            <Link href="/account#plans" className="font-medium text-brand-ink underline underline-offset-4">
+              See Premium
+            </Link>
+          )}
         </p>
       )}
       {stage.kind === "done" && (

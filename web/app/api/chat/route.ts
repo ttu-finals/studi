@@ -45,11 +45,22 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (!conversation) return fail(404, "Conversation not found.");
 
-  // 3. Rate limit (20 questions / 10 minutes per user)
+  // 3. Quota: the plan's daily limit, plus 20 questions / 10 minutes
   const { data: quota, error: quotaError } = await supabase.rpc("consume_chat_quota");
   if (quotaError) {
     console.error("chat: quota check failed:", quotaError.message);
     return fail(500, "Something went wrong. Please try again.");
+  }
+  if (quota[0]?.reason === "daily") {
+    const wait = quota[0].retry_after_seconds;
+    const hours = Math.ceil(wait / 3600);
+    return NextResponse.json(
+      {
+        error: `You've used today's questions on your plan. More unlock in about ${hours} hour${hours === 1 ? "" : "s"}.`,
+        upgrade: true,
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
   }
   if (!quota[0]?.allowed) {
     const wait = quota[0]?.retry_after_seconds ?? 60;

@@ -27,6 +27,15 @@ function errorText(error: Error) {
   return error.message && error.message.length < 200 ? error.message : "Something went wrong. Please try again.";
 }
 
+/** The daily plan limit: offer Premium instead of a retry that would fail again. */
+function wantsUpgrade(error: Error) {
+  try {
+    return (JSON.parse(error.message) as { upgrade?: boolean }).upgrade === true;
+  } catch {
+    return false;
+  }
+}
+
 export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
   const router = useRouter();
   const [input, setInput] = useState("");
@@ -98,9 +107,15 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
           {error && (
             <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 p-3 text-sm">
               <span className="text-destructive">{errorText(error)}</span>
-              <Button size="sm" variant="outline" onClick={() => void regenerate()}>
-                Try again
-              </Button>
+              {wantsUpgrade(error) ? (
+                <Button size="sm" render={<Link href="/account#plans" />} nativeButton={false}>
+                  See Premium
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => void regenerate()}>
+                  Try again
+                </Button>
+              )}
             </div>
           )}
           <div ref={bottomRef} />

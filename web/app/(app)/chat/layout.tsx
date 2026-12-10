@@ -5,7 +5,7 @@ import { ConversationList } from "./conversation-list";
 
 export default function ChatLayout({ children }: LayoutProps<"/chat">) {
   return (
-    <div className="-m-4 flex min-h-[calc(100dvh-3.5rem)] flex-col md:flex-row">
+    <div className="-m-4 flex min-h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100dvh-3.5rem)] flex-col md:flex-row">
       <aside className="flex shrink-0 flex-col gap-3 border-b bg-background p-3 md:w-64 md:border-r md:border-b-0">
         <form action={newChat}>
           <Button type="submit" className="w-full">

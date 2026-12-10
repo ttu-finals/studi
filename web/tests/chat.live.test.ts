@@ -157,12 +157,21 @@ describe.skipIf(!enabled)("live chat (HTTP, real Gemini)", () => {
     expect((await ask(alice, aliceChat, "x".repeat(4001))).status).toBe(400);
   });
 
-  it("rate limits before calling the model", async () => {
-    // Bob has used 1 question; fill the rest of his 10-minute quota.
-    await admin.from("chat_requests").insert(Array.from({ length: 19 }, () => ({ user_id: bob.id })));
+  it("stops a Free user at the daily question limit, before calling the model", async () => {
+    // Bob (Free: 15 a day) has used 1 question; use up the rest of the day.
+    await admin.from("chat_requests").insert(Array.from({ length: 14 }, () => ({ user_id: bob.id })));
     const reply = await ask(bob, bobChat, "One more?");
     expect(reply.status).toBe(429);
     expect(Number(reply.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(reply.error).toMatch(/today's questions/);
+  });
+
+  it("still applies the 10-minute burst limit on Premium", async () => {
+    await admin.from("profiles").update({ plan: "premium" }).eq("id", bob.id);
+    // 15 so far; Premium allows 200 a day but only 20 per 10 minutes.
+    await admin.from("chat_requests").insert(Array.from({ length: 5 }, () => ({ user_id: bob.id })));
+    const reply = await ask(bob, bobChat, "One more?");
+    expect(reply.status).toBe(429);
     expect(reply.error).toMatch(/Try again in/);
   });
 });
