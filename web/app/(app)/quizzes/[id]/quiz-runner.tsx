@@ -208,6 +208,12 @@ export function QuizRunner({ id, title, questions }: Props) {
               {chosen === question.answer ? "Correct!" : "Not quite."}
             </p>
             {question.explanation && <p>{question.explanation}</p>}
+            {question.origin && (
+              <p className="text-xs text-muted-foreground">
+                From {question.origin.documentTitle ?? question.origin.quizTitle}
+                {question.topic ? ` · ${question.topic}` : ""}
+              </p>
+            )}
             {question.excerpt && (
               <blockquote className="flex gap-2 border-l-2 border-brand pl-3 text-muted-foreground">
                 <Quote className="mt-0.5 size-3.5 shrink-0" />

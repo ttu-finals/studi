@@ -7,9 +7,19 @@ import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createQuiz } from "./actions";
 
-export function NewQuizForm({ documents }: { documents: { id: string; title: string }[] }) {
+type PickerDoc = { id: string; title: string; mastery: number | null };
+
+/** Weakest document under 80% first; otherwise one not quizzed yet; otherwise the first. */
+function suggested(documents: PickerDoc[]) {
+  const quizzed = documents.filter((d) => d.mastery !== null).sort((a, b) => a.mastery! - b.mastery!);
+  if (quizzed[0] && quizzed[0].mastery! < 80) return quizzed[0];
+  return documents.find((d) => d.mastery === null) ?? quizzed[0] ?? documents[0];
+}
+
+export function NewQuizForm({ documents }: { documents: PickerDoc[] }) {
   const router = useRouter();
-  const [documentId, setDocumentId] = useState(documents[0]?.id ?? "");
+  const [documentId, setDocumentId] = useState(() => suggested(documents)?.id ?? "");
+  const selected = documents.find((d) => d.id === documentId);
   const [pending, start] = useTransition();
   const [error, setError] = useState<{ message: string; upgrade?: boolean } | null>(null);
 
@@ -45,9 +55,19 @@ export function NewQuizForm({ documents }: { documents: { id: string; title: str
           {documents.map((d) => (
             <option key={d.id} value={d.id}>
               {d.title}
+              {d.mastery === null ? " · not quizzed yet" : ` · ${d.mastery}% mastery`}
             </option>
           ))}
         </select>
+        {selected && (
+          <p className="text-xs text-muted-foreground">
+            {selected.mastery === null
+              ? "You haven't been quizzed on this one yet."
+              : selected.mastery < 80
+                ? `You're at ${selected.mastery}% on this. A new quiz covers fresh questions from it.`
+                : `You're strong on this (${selected.mastery}%). A new quiz keeps it fresh.`}
+          </p>
+        )}
       </div>
       {pending && (
         <p aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground animate-in fade-in">

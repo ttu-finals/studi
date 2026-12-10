@@ -13,6 +13,7 @@ import { OfflineToggle } from "@/components/offline/offline-toggle";
 import { removeDocOffline } from "@/lib/offline/sync";
 import { formatBytes, useOfflineDocs } from "@/lib/offline/use-offline-docs";
 import type { OfflineDoc } from "@/lib/offline/db";
+import { MASTERY_LABEL, type Mastery } from "@/lib/quiz/insights";
 import { cn } from "@/lib/utils";
 import { deleteDocument, startIngestion } from "./actions";
 
@@ -36,7 +37,20 @@ const STATUS: Record<DocumentStatus, { label: string; variant: "default" | "seco
 };
 
 /** Lists the user's documents and follows status/progress live through Supabase Realtime (RLS applies). */
-export function DocumentList({ initial, userId, empty }: { initial: DocumentRow[]; userId: string; empty: ReactNode }) {
+type DocMastery = { mastery: number; level: Mastery };
+
+export function DocumentList({
+  initial,
+  userId,
+  empty,
+  mastery = {},
+}: {
+  initial: DocumentRow[];
+  userId: string;
+  empty: ReactNode;
+  /** Quiz mastery per document id, for documents that have been quizzed. */
+  mastery?: Record<string, DocMastery>;
+}) {
   const [docs, setDocs] = useState(initial);
   const [live, setLive] = useState(true);
   const offline = useOfflineDocs();
@@ -83,6 +97,7 @@ export function DocumentList({ initial, userId, empty }: { initial: DocumentRow[
             doc={doc}
             userId={userId}
             saved={offline?.get(doc.id)}
+            mastery={mastery[doc.id]}
             offlineReady={offline !== null}
             onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))}
           />
@@ -96,12 +111,14 @@ function DocumentItem({
   doc,
   userId,
   saved,
+  mastery,
   offlineReady,
   onRemoved,
 }: {
   doc: DocumentRow;
   userId: string;
   saved: OfflineDoc | undefined;
+  mastery: DocMastery | undefined;
   offlineReady: boolean;
   onRemoved: () => void;
 }) {
@@ -143,6 +160,19 @@ function DocumentItem({
               {DOCUMENT_TYPE_LABELS[doc.type]}
               {saved && <> · Saved offline ({formatBytes(saved.bytes)})</>}
             </p>
+            {mastery && (
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    mastery.level === "strong" ? "bg-success" : mastery.level === "getting-there" ? "bg-amber-500" : "bg-brand",
+                  )}
+                />
+                <span className="font-medium tabular-nums">{mastery.mastery}% mastery</span>
+                <span className="text-muted-foreground">· {MASTERY_LABEL[mastery.level]}</span>
+              </p>
+            )}
           </div>
         </div>
         <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">

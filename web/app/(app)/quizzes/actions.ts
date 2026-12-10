@@ -3,7 +3,17 @@
 import { google } from "@ai-sdk/google";
 import { generateText, Output } from "ai";
 import { revalidatePath } from "next/cache";
-import { buildQuizPrompt, normalizeQuiz, pickChunkIndexes, rawQuizSchema } from "@/lib/quiz/generate";
+import {
+  buildQuizPrompt,
+  knownTopics,
+  normalizeQuiz,
+  pickChunkIndexes,
+  rawQuizSchema,
+  type QuizQuestion,
+} from "@/lib/quiz/generate";
+import { dueForReview, questionHistories } from "@/lib/quiz/insights";
+import { loadQuizHistory } from "@/lib/quiz/load";
+import { buildReviewQuestions, REVIEW_TITLE } from "@/lib/quiz/review";
 import { requireUser } from "@/lib/supabase/server";
 
 const QUIZ_MODEL = process.env.GEMINI_CHAT_MODEL ?? "gemini-3.5-flash";
@@ -44,11 +54,21 @@ export async function createQuiz(documentId: string): Promise<Result<{ id: strin
   }
   const passages = chunks.map((c) => c.content);
 
+  // Topic names from earlier quizzes on this document, so insights can group across quizzes.
+  const { data: earlier } = await supabase
+    .from("quizzes")
+    .select("questions")
+    .eq("document_id", doc.id)
+    .eq("kind", "document")
+    .order("created_at", { ascending: false })
+    .limit(10);
+  const topics = knownTopics((earlier ?? []).map((q) => q.questions as unknown as QuizQuestion[]));
+
   let quiz;
   try {
     const result = await generateText({
       model: google(QUIZ_MODEL),
-      prompt: buildQuizPrompt(doc.title, passages),
+      prompt: buildQuizPrompt(doc.title, passages, undefined, topics),
       output: Output.object({ schema: rawQuizSchema, name: "quiz" }),
       reasoning: "low",
       maxOutputTokens: 8000,
@@ -81,6 +101,42 @@ export async function createQuiz(documentId: string): Promise<Result<{ id: strin
   return { ok: true, id: saved.id };
 }
 
+/**
+ * A quiz of the questions the student has missed and not yet got right twice in a row.
+ * No AI call: the questions are copies, so it's instant. Premium only.
+ */
+export async function createReviewQuiz(): Promise<Result<{ id: string }>> {
+  const { supabase } = await requireUser();
+  const { data: plan } = await supabase.rpc("my_plan").single();
+  if (plan?.plan !== "premium") {
+    return { ok: false, upgrade: true, error: "Revising your mistakes is part of Premium." };
+  }
+
+  let questions;
+  try {
+    questions = buildReviewQuestions(dueForReview(questionHistories(await loadQuizHistory(supabase)).values()));
+  } catch (err) {
+    console.error("createReviewQuiz: loading history failed:", (err as Error).message);
+    return { ok: false, error: "Couldn't load your results. Please try again." };
+  }
+  if (questions.length === 0) return { ok: false, error: "Nothing to revise right now. Nice work!" };
+
+  const { data: saved, error } = await supabase
+    .from("quizzes")
+    .insert({ kind: "review", document_id: null, title: REVIEW_TITLE, questions })
+    .select("id")
+    .single();
+  if (error?.hint === "plan_quiz_daily_limit") {
+    return { ok: false, error: "You've done a lot of revision today. Come back tomorrow for more." };
+  }
+  if (error || !saved) {
+    console.error("createReviewQuiz: saving failed:", error?.message);
+    return { ok: false, error: "Couldn't start the review. Please try again." };
+  }
+  revalidatePath("/quizzes");
+  return { ok: true, id: saved.id };
+}
+
 /** Scores on the server (submit_quiz_attempt) and records the attempt. */
 export async function submitAttempt(quizId: string, answers: number[]): Promise<Result<{ score: number; total: number }>> {
   if (!UUID.test(quizId) || !Array.isArray(answers) || !answers.every((a) => Number.isInteger(a) && a >= 0 && a <= 3)) {
@@ -92,7 +148,8 @@ export async function submitAttempt(quizId: string, answers: number[]): Promise<
     console.error("submitAttempt failed:", error?.message);
     return { ok: false, error: "Couldn't save your result. Please try again." };
   }
-  revalidatePath("/quizzes");
+  // Mastery shows on Home, Documents and Quizzes: refresh them all.
+  revalidatePath("/", "layout");
   return { ok: true, score: data.score, total: data.total };
 }
 

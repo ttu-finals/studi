@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, FileText, MessageSquarePlus, MessageSquareText } from "lucide-react";
+import { ArrowRight, FileText, MessageSquarePlus, MessageSquareText, Target } from "lucide-react";
 import { newChat } from "./chat/actions";
 import { createClient } from "@/lib/supabase/server";
 import { PageTransition, Reveal } from "@/components/motion/page-transition";
 import { PendingIcon } from "@/components/pending-icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { ReviewButton } from "@/components/quiz/review-button";
+import { computeInsights, MASTERY_LABEL, type Insights } from "@/lib/quiz/insights";
+import { loadQuizHistory } from "@/lib/quiz/load";
 
 /** Ghana is on UTC all year; schools are all in Ghana. */
 function greeting(now: Date) {
@@ -29,10 +33,12 @@ async function Home() {
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub ?? "";
 
-  const [profile, docs, chats] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
+  const [profile, docs, chats, history] = await Promise.all([
+    supabase.from("profiles").select("display_name, plan").eq("id", userId).maybeSingle(),
     supabase.from("documents").select("status"),
     supabase.from("conversations").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(5),
+    // Progress is a nice-to-have on Home: never fail the page over it.
+    loadQuizHistory(supabase).catch(() => []),
   ]);
   const failed = profile.error ?? docs.error ?? chats.error;
   if (failed) throw new Error(`Loading home failed: ${failed.message}`);
@@ -40,6 +46,7 @@ async function Home() {
   const documents = docs.data ?? [];
   const recent = chats.data ?? [];
   const firstName = profile.data?.display_name?.split(" ")[0];
+  const insights = profile.data?.plan === "premium" ? computeInsights(history) : null;
   const ready = documents.filter((d) => d.status === "ready").length;
   const indexing = documents.filter((d) => d.status === "queued" || d.status === "processing" || d.status === "uploading").length;
 
@@ -120,6 +127,8 @@ async function Home() {
         </Link>
       </div>
 
+      {insights && insights.attempts > 0 && <ReviseNext insights={insights} />}
+
       {recent.length > 0 && (
         <section aria-labelledby="recent">
           <div className="flex items-baseline justify-between">
@@ -150,6 +159,78 @@ async function Home() {
         </section>
       )}
     </div>
+  );
+}
+
+/** Premium: the weakest document and the questions due, one tap from practice. */
+function ReviseNext({ insights }: { insights: Insights }) {
+  const weakest = insights.documents.find((d) => d.level !== "strong");
+  const topic = weakest?.topics.find((t) => t.level !== "strong");
+  if (!weakest && insights.dueCount === 0) return null;
+  return (
+    <section aria-labelledby="revise-next" className="flex flex-col gap-4 rounded-3xl border bg-card p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
+            <Target className="size-5" />
+          </span>
+          <div>
+            <h2 id="revise-next" className="font-semibold">
+              Revise next
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {insights.dueCount > 0
+                ? `${insights.dueCount} ${insights.dueCount === 1 ? "question" : "questions"} to fix from your quizzes.`
+                : "No mistakes waiting. Keep your weakest document fresh."}
+            </p>
+          </div>
+        </div>
+        <Link href="/quizzes/progress" transitionTypes={["nav-forward"]} className="shrink-0 text-sm text-muted-foreground hover:text-foreground">
+          Progress
+        </Link>
+      </div>
+
+      {weakest && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate font-medium">{weakest.title}</span>
+            <span className="shrink-0 tabular-nums">
+              <strong>{weakest.mastery}%</strong> <span className="text-muted-foreground">· {MASTERY_LABEL[weakest.level]}</span>
+            </span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-muted"
+            role="meter"
+            aria-label={`${weakest.title} mastery`}
+            aria-valuenow={weakest.mastery}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="grow-x h-full rounded-full bg-series" style={{ width: `${Math.max(weakest.mastery, 2)}%` }} />
+          </div>
+          {topic && (
+            <p className="text-xs text-muted-foreground">
+              Weakest topic: <span className="text-foreground">{topic.topic}</span> ({topic.mastery}%)
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {insights.dueCount > 0 && <ReviewButton count={insights.dueCount} variant="brand" className="w-full sm:w-auto" />}
+        {weakest?.practiceQuizId && (
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-11 w-full rounded-xl px-5 sm:w-auto"
+            render={<Link href={`/quizzes/${weakest.practiceQuizId}`} transitionTypes={["nav-forward"]} />}
+            nativeButton={false}
+          >
+            Practise {weakest.title.length > 24 ? "this document" : weakest.title}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
 

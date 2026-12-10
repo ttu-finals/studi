@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Brain, Sparkles } from "lucide-react";
-import type { QuizQuestion } from "@/lib/quiz/generate";
-import { computeInsights, MASTERY_LABEL, type QuizWithAttempts } from "@/lib/quiz/insights";
+import { computeInsights, MASTERY_LABEL, MASTERED_STREAK, type DocumentMastery } from "@/lib/quiz/insights";
+import { loadQuizHistory } from "@/lib/quiz/load";
+import { ReviewButton } from "@/components/quiz/review-button";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
 import { PageTransition, Reveal } from "@/components/motion/page-transition";
@@ -44,26 +45,9 @@ async function Progress() {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims.sub) redirect("/login?next=/quizzes/progress");
 
-  const [{ data: plan }, { data: rows, error }] = await Promise.all([
-    supabase.rpc("my_plan").single(),
-    supabase
-      .from("quizzes")
-      .select("id, title, document_id, questions, document:documents(title), attempts:quiz_attempts(answers, score, total, created_at)")
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
-  if (error) throw new Error("Couldn't load your progress.");
-
+  const [{ data: plan }, quizzes] = await Promise.all([supabase.rpc("my_plan").single(), loadQuizHistory(supabase)]);
   if (plan?.plan !== "premium") return <Upsell />;
 
-  const quizzes: QuizWithAttempts[] = (rows ?? []).map((q) => ({
-    id: q.id,
-    title: q.title,
-    documentId: q.document_id,
-    documentTitle: q.document?.title ?? null,
-    questions: q.questions as unknown as QuizQuestion[],
-    attempts: q.attempts,
-  }));
   const insights = computeInsights(quizzes);
 
   if (insights.attempts === 0) {
@@ -93,7 +77,7 @@ async function Progress() {
         <Tile label="Questions answered" value={String(insights.questionsAnswered)} />
       </section>
 
-      {next && next.level !== "strong" && (
+      {next && next.level !== "strong" && next.practiceQuizId && (
         <Link
           href={`/quizzes/${next.practiceQuizId}`}
           className="flex items-center gap-3 rounded-2xl bg-navy p-4 text-white transition hover:bg-navy-2 active:scale-[0.99]"
@@ -123,49 +107,30 @@ async function Progress() {
       <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5">
         <div>
           <h2 className="font-semibold">By document</h2>
-          <p className="text-xs text-muted-foreground">Based on your latest attempt at each quiz. Weakest first.</p>
+          <p className="text-xs text-muted-foreground">Based on your latest answer to each question, including revision. Weakest first.</p>
         </div>
         <ul className="flex flex-col gap-4">
           {insights.documents.map((d) => (
-            <li key={d.key} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate font-medium">{d.title}</span>
-                <span className="shrink-0 tabular-nums">
-                  <strong>{d.mastery}%</strong> <span className="text-muted-foreground">· {MASTERY_LABEL[d.level]}</span>
-                </span>
-              </div>
-              <div
-                className="h-2 overflow-hidden rounded-full bg-muted"
-                role="meter"
-                aria-label={`${d.title} mastery`}
-                aria-valuenow={d.mastery}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div className="grow-x h-full rounded-full bg-series" style={{ width: `${Math.max(d.mastery, 2)}%` }} />
-              </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {d.attempts} {d.attempts === 1 ? "attempt" : "attempts"}
-                </span>
-                <Link href={`/quizzes/${d.practiceQuizId}`} className="font-medium text-brand-ink hover:underline">
-                  Practise
-                </Link>
-              </div>
-            </li>
+            <DocumentRow key={d.key} doc={d} />
           ))}
         </ul>
       </section>
 
-      {insights.revise.length > 0 && (
+      {insights.dueCount > 0 ? (
         <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="font-semibold">Revise these</h2>
-            <p className="text-xs text-muted-foreground">Questions you got wrong last time, most-missed first.</p>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">Revise these</h2>
+              <p className="text-xs text-muted-foreground">
+                {insights.dueCount} {insights.dueCount === 1 ? "question" : "questions"} to revise, most urgent first. A
+                question leaves this list once you get it right {MASTERED_STREAK === 2 ? "twice" : `${MASTERED_STREAK} times`} in a row.
+              </p>
+            </div>
+            <ReviewButton count={insights.dueCount} className="w-full sm:w-auto" />
           </div>
           <ul className="stagger flex flex-col gap-2">
-            {insights.revise.map((r, i) => (
-              <li key={i} className="flex flex-col gap-1.5 rounded-2xl border bg-card p-4 text-sm">
+            {insights.revise.map((r) => (
+              <li key={r.key} className="flex flex-col gap-1.5 rounded-2xl border bg-card p-4 text-sm">
                 <p className="font-medium">{r.question}</p>
                 <p className="text-muted-foreground">
                   Answer: <span className="text-foreground">{r.answer}</span>
@@ -182,7 +147,76 @@ async function Progress() {
             ))}
           </ul>
         </section>
+      ) : (
+        <p className="rounded-2xl border border-dashed bg-card p-4 text-center text-sm text-muted-foreground">
+          Nothing to revise right now: you&apos;ve fixed every question you missed.
+        </p>
       )}
+    </div>
+  );
+}
+
+function DocumentRow({ doc: d }: { doc: DocumentMastery }) {
+  return (
+    <li className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="min-w-0 truncate font-medium">{d.title}</span>
+        <span className="shrink-0 tabular-nums">
+          <strong>{d.mastery}%</strong> <span className="text-muted-foreground">· {MASTERY_LABEL[d.level]}</span>
+        </span>
+      </div>
+      <Meter label={`${d.title} mastery`} value={d.mastery} />
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>
+          {d.attempts} {d.attempts === 1 ? "attempt" : "attempts"}
+          {d.topics[0] && d.topics[0].level !== "strong" && (
+            <>
+              {" · "}weakest topic: <span className="text-foreground">{d.topics[0]!.topic}</span>
+            </>
+          )}
+        </span>
+        {d.practiceQuizId && (
+          <Link href={`/quizzes/${d.practiceQuizId}`} transitionTypes={["nav-forward"]} className="font-medium text-brand-ink hover:underline">
+            Practise
+          </Link>
+        )}
+      </div>
+      {d.topics.length > 1 && (
+        <details className="group mt-1 rounded-xl bg-muted/50 text-xs">
+          <summary className="cursor-pointer list-none px-3 py-2 font-medium text-muted-foreground marker:hidden">
+            <span className="group-open:hidden">Show {d.topics.length} topics</span>
+            <span className="hidden group-open:inline">Hide topics</span>
+          </summary>
+          <ul className="flex flex-col gap-2.5 px-3 pb-3">
+            {d.topics.map((t) => (
+              <li key={t.topic} className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate">{t.topic}</span>
+                  <span className="shrink-0 tabular-nums">
+                    <strong>{t.mastery}%</strong> <span className="text-muted-foreground">· {MASTERY_LABEL[t.level]}</span>
+                  </span>
+                </div>
+                <Meter label={`${t.topic} mastery`} value={t.mastery} thin />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}
+
+function Meter({ label, value, thin = false }: { label: string; value: number; thin?: boolean }) {
+  return (
+    <div
+      className={thin ? "h-1.5 overflow-hidden rounded-full bg-background" : "h-2 overflow-hidden rounded-full bg-muted"}
+      role="meter"
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div className="grow-x h-full rounded-full bg-series" style={{ width: `${Math.max(value, 2)}%` }} />
     </div>
   );
 }

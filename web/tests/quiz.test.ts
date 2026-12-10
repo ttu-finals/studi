@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeQuiz, pickChunkIndexes } from "@/lib/quiz/generate";
+import { buildQuizPrompt, knownTopics, normalizeQuiz, pickChunkIndexes } from "@/lib/quiz/generate";
 
 const q = (over: Partial<{ question: string; options: string[]; answer: number; explanation: string; passage: number }> = {}) => ({
   question: "What does the kidney filter?",
@@ -63,5 +63,28 @@ describe("normalizeQuiz", () => {
     const many = Array.from({ length: 14 }, (_, i) => q({ question: `Question ${i}?` }));
     expect(normalizeQuiz({ title: "T", questions: many }, []).questions).toHaveLength(10);
     expect(normalizeQuiz(undefined, [])).toEqual({ title: "", questions: [] });
+  });
+});
+
+describe("topics", () => {
+  const base = { question: "What filters blood?", options: ["Kidney", "Lung", "Heart", "Liver"], answer: 0, explanation: "", passage: 1 };
+
+  it("keeps a cleaned topic and omits a blank one", () => {
+    const { questions } = normalizeQuiz(
+      { title: "T", questions: [{ ...base, topic: "  Renal   system " }, { ...base, question: "Second?", topic: " " }] },
+      ["p"],
+    );
+    expect(questions[0]!.topic).toBe("Renal system");
+    expect(questions[1]).not.toHaveProperty("topic");
+  });
+
+  it("lists a document's earlier topics, most used first, once each", () => {
+    const q = (topic?: string) => ({ question: "q", options: [], answer: 0, explanation: "", excerpt: "", ...(topic ? { topic } : {}) });
+    expect(knownTopics([[q("Courts"), q("Rights"), q()], [q("rights"), q("Rights")]])).toEqual(["Rights", "Courts"]);
+  });
+
+  it("asks the model to reuse earlier topic names", () => {
+    expect(buildQuizPrompt("Doc", ["p"], 10, ["Courts"])).toContain('Reuse a name exactly when it fits: "Courts"');
+    expect(buildQuizPrompt("Doc", ["p"])).not.toContain("Reuse a name");
   });
 });

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { FileText } from "lucide-react";
 import { formatMegabytes, PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
+import { computeInsights } from "@/lib/quiz/insights";
+import { loadQuizHistory } from "@/lib/quiz/load";
 import { EmptyState } from "@/components/empty-state";
 import { PageTransition, Reveal } from "@/components/motion/page-transition";
 import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
@@ -30,12 +32,14 @@ async function Library() {
   const userId = claims?.claims.sub;
   if (!userId) redirect("/login?next=/documents");
 
-  const [{ data: plan, error: planError }, { data: docs, error }] = await Promise.all([
+  const [{ data: plan, error: planError }, { data: docs, error }, history] = await Promise.all([
     supabase.rpc("my_plan").single(),
     supabase
       .from("documents")
       .select("id, title, type, status, error, chunk_count, embedded_count, created_at")
       .order("created_at", { ascending: false }),
+    // Mastery is a nice-to-have here: never fail the library over it.
+    loadQuizHistory(supabase).catch(() => []),
   ]);
 
   if (error || planError || !plan || !docs) {
@@ -78,6 +82,11 @@ async function Library() {
       <DocumentList
         initial={docs}
         userId={userId}
+        mastery={Object.fromEntries(
+          computeInsights(history)
+            .documents.filter((d) => d.documentId)
+            .map((d) => [d.documentId!, { mastery: d.mastery, level: d.level }]),
+        )}
         empty={
           <EmptyState
             icon={FileText}

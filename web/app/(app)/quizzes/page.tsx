@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Brain, ChevronRight, FileText, ListChecks, Sparkles, TrendingUp } from "lucide-react";
+import { Brain, ChevronRight, FileText, ListChecks, RotateCcw, Sparkles, TrendingUp } from "lucide-react";
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
+import { ReviewButton } from "@/components/quiz/review-button";
+import { computeInsights } from "@/lib/quiz/insights";
+import { loadQuizHistory } from "@/lib/quiz/load";
 import { PageTransition, Reveal } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
@@ -36,29 +39,43 @@ async function QuizzesContent() {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims.sub) redirect("/login?next=/quizzes");
 
-  const [{ data: plan }, { data: quizzes }, { data: docs }] = await Promise.all([
+  const [{ data: plan }, history, { data: docs }] = await Promise.all([
     supabase.rpc("my_plan").single(),
-    supabase
-      .from("quizzes")
-      .select("id, title, questions, created_at, document:documents(title), attempts:quiz_attempts(score, total, created_at)")
-      .order("created_at", { ascending: false })
-      .limit(50),
+    loadQuizHistory(supabase),
     supabase.from("documents").select("id, title").eq("status", "ready").order("created_at", { ascending: false }),
   ]);
   const isPremium = plan?.plan === "premium";
-  const list = quizzes ?? [];
+  const list = history.slice(0, 50);
+  const insights = computeInsights(history);
+  const average = insights.averageScore;
 
-  const attempts = list.flatMap((q) => q.attempts).sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const recent = attempts.slice(0, 10);
-  const average = recent.length
-    ? Math.round((recent.reduce((sum, a) => sum + a.score / a.total, 0) / recent.length) * 100)
-    : null;
+  // The picker shows each document's mastery and starts on the one most worth practising.
+  const mastery = new Map(insights.documents.filter((d) => d.documentId).map((d) => [d.documentId!, d.mastery]));
+  const pickerDocs = (docs ?? []).map((d) => ({ ...d, mastery: mastery.get(d.id) ?? null }));
 
   return (
     <div className="flex flex-col gap-5">
-      {isPremium ? <NewQuizForm documents={docs ?? []} /> : <Upsell />}
+      {isPremium ? <NewQuizForm documents={pickerDocs} /> : <Upsell />}
 
-      {attempts.length > 0 && (
+      {isPremium && insights.dueCount > 0 && (
+        <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
+              <RotateCcw className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">Revise your mistakes</h2>
+              <p className="text-sm text-muted-foreground">
+                {insights.dueCount} {insights.dueCount === 1 ? "question" : "questions"} you missed. Instant, no waiting for a
+                new quiz.
+              </p>
+            </div>
+          </div>
+          <ReviewButton count={insights.dueCount} className="w-full sm:w-auto" />
+        </section>
+      )}
+
+      {insights.attempts > 0 && (
         <Link
           href="/quizzes/progress"
           transitionTypes={["nav-forward"]}
@@ -73,7 +90,7 @@ async function QuizzesContent() {
             </span>
           </span>
           <span className="grid grid-cols-3 gap-3">
-            <Stat label="Quizzes taken" value={String(attempts.length)} />
+            <Stat label="Quizzes taken" value={String(insights.attempts)} />
             <Stat label="Avg. score" value={average === null ? "–" : `${average}%`} />
             <Stat label="Quizzes made" value={String(list.length)} />
           </span>
@@ -85,6 +102,7 @@ async function QuizzesContent() {
           <h2 className="font-semibold">Your quizzes</h2>
           <ul className="stagger flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
             {list.map((quiz) => {
+              const review = quiz.kind === "review";
               const best = quiz.attempts.reduce<number | null>(
                 (max, a) => Math.max(max ?? 0, Math.round((a.score / a.total) * 100)),
                 null,
@@ -98,12 +116,12 @@ async function QuizzesContent() {
                     className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/50 active:bg-muted"
                   >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
-                      <Brain className="size-5" />
+                      {review ? <RotateCcw className="size-5" /> : <Brain className="size-5" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{quiz.title}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {count} questions · {quiz.document?.title ?? "Deleted document"}
+                        {count} questions · {review ? "Your mistakes" : (quiz.documentTitle ?? "Deleted document")}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
