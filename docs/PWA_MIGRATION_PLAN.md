@@ -1,6 +1,6 @@
 # RagApi → PWA: Architecture and Migration Plan
 
-Status: Phases 0 (code), 1–4 done; Phase 5 in progress (2026-12-10): Supabase production project created and migrated, old code removed (tag `legacy-dotnet-android`). Waiting on: Google OAuth client, Vercel project, then the smoke test — app lives in `web/` on `main`.
+Status: Phases 0 (code), 1–4 done; Phase 5 in progress (2026-12-10): Supabase production project created and migrated, old code removed (tag `legacy-dotnet-android`). Production: https://studi-eosin.vercel.app (Vercel, from `ttu-finals/studi` `main`), smoke test passed. Waiting on: a real Google sign-in, upload and question, and installing on phones — app lives in `web/` on `main`.
 
 ## 0. Decisions
 

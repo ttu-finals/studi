@@ -62,7 +62,7 @@ Lighthouse no longer has a PWA category (removed in Lighthouse 12). Check instal
 
 Pick one region for both, close to users: functions query the database many times per request.
 
-Production: Supabase project `studi` (ref `leowskmacvgszrofkcxd`, `eu-west-1`) in the ADK organization; Vercel functions in `dub1`. Production secrets are in `web/.env.production.local` on the machine that set it up (gitignored).
+Production: https://studi-eosin.vercel.app. Supabase project `studi` (ref `leowskmacvgszrofkcxd`, `eu-west-1`) in the ADK organization; Vercel functions in `dub1`. Production secrets are in `web/.env.production.local` on the machine that set it up (gitignored).
 
 1. **Supabase project.** Create it (dashboard, or `pnpm supabase projects create studi --org-id … --region … --db-password …`), then from `web/`:
    ```sh

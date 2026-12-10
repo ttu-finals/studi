@@ -55,7 +55,6 @@ pnpm -s supabase db query ${remote[@]+"${remote[@]}"} ${confirm[@]+"${confirm[@]
 
 echo "Checking…"
 pnpm -s supabase db query ${remote[@]+"${remote[@]}"} --read-only "select
-  (select count(*) from vault.decrypted_secrets where name in ('ingest_tick_url', 'cron_secret')) as vault_secrets,
-  (select decrypted_secret from vault.decrypted_secrets where name = 'ingest_tick_url') as tick_url,
+  (select string_agg(name, ', ' order by name) from vault.secrets where name in ('ingest_tick_url', 'cron_secret')) as vault_secrets,
   (select schedule || ' active=' || active from cron.job where jobname = 'ingest-tick') as cron_job,
   (select count(*) from public.schools) as schools"
