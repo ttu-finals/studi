@@ -1,16 +1,19 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Logo } from "@/components/brand/logo";
 import { createClient } from "@/lib/supabase/server";
 import { SchoolForm } from "./school-form";
 
 export default function OnboardingPage() {
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex flex-1 flex-col items-center gap-6 bg-canvas px-5 pt-10 pb-6 sm:justify-center sm:pt-6">
+      <Logo />
+      {/* Sits high on phones so the school list has room above the on-screen keyboard. */}
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Welcome to Studi</CardTitle>
-          <CardDescription>Which school do you attend?</CardDescription>
+          <CardDescription>Which school do you attend? Start typing to find it.</CardDescription>
         </CardHeader>
         <CardContent>
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading schools…</p>}>
