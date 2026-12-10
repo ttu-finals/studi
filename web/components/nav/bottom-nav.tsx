@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { FileText, MessageSquare, UserRound } from "lucide-react";
+import { Brain, FileText, MessageSquare, UserRound } from "lucide-react";
 import { cn } from "cn";
 
 const ITEMS = [
   { href: "/chat", label: "Chats", icon: MessageSquare },
   { href: "/documents", label: "Documents", icon: FileText },
+  { href: "/quizzes", label: "Quizzes", icon: Brain },
   { href: "/account", label: "Account", icon: UserRound },
 ] as const;
 
@@ -50,7 +51,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-3">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-4">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
@@ -85,7 +86,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
 function HeaderLinksView({ pathname }: { pathname: string | null }) {
   return (
     <div className="hidden items-center gap-1 md:flex">
-      {ITEMS.slice(0, 2).map(({ href, label }) => {
+      {ITEMS.slice(0, 3).map(({ href, label }) => {
         const active = isActive(pathname, href);
         return (
           <Link

@@ -9,7 +9,7 @@ import { formatMegabytes, PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
 import { Avatar } from "../user-menu";
-import { WaitlistButton } from "./waitlist-button";
+import { DowngradeButton, UpgradeButton } from "./plan-buttons";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -99,7 +99,7 @@ async function AccountDetails() {
         <h2 className="font-semibold">{isPremium ? "Plans" : "Get more with Premium"}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <PlanCard tier="free" current={!isPremium} />
-          <PremiumCard current={isPremium} onWaitlist={plan.on_waitlist} />
+          <PremiumCard current={isPremium} />
         </div>
       </section>
 
@@ -170,7 +170,7 @@ function PlanCard({ tier, current }: { tier: "free"; current: boolean }) {
   );
 }
 
-function PremiumCard({ current, onWaitlist }: { current: boolean; onWaitlist: boolean }) {
+function PremiumCard({ current }: { current: boolean }) {
   const plan = PLANS.premium;
   return (
     <div className="relative flex flex-col gap-4 overflow-hidden rounded-2xl bg-navy p-5 text-white">
@@ -200,14 +200,17 @@ function PremiumCard({ current, onWaitlist }: { current: boolean; onWaitlist: bo
       )}
       <div className="relative mt-auto">
         {current ? (
-          <p className="text-sm text-white/80">Thanks for supporting Studi.</p>
-        ) : onWaitlist ? (
-          <div className="flex items-start gap-2 rounded-xl bg-white/10 p-3 text-sm">
-            <Check className="mt-0.5 size-4 shrink-0 text-success" />
-            <span>You&apos;re on the Premium waitlist. We&apos;ll let you know as soon as upgrades open.</span>
+          <div className="flex flex-col gap-3">
+            <Link
+              href="/quizzes"
+              className="flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 text-sm font-medium hover:bg-white/15"
+            >
+              <Sparkles className="size-4 text-brand" /> Make a revision quiz
+            </Link>
+            <DowngradeButton />
           </div>
         ) : (
-          <WaitlistButton />
+          <UpgradeButton />
         )}
       </div>
     </div>

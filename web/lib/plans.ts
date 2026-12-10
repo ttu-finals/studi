@@ -20,8 +20,14 @@ export const PLANS: Record<
     name: "Premium",
     price: "GH₵25 / month",
     tagline: "For steady revision all semester.",
-    features: ["Up to 100 documents", "PDFs up to 50 MB", "200 questions a day", "Answers with sources from your files"],
-    comingSoon: ["Revision quizzes from your notes", "Progress insights"],
+    features: [
+      "Up to 100 documents",
+      "PDFs up to 50 MB",
+      "200 questions a day",
+      "Revision quizzes from your notes, with scores",
+      "Answers with sources from your files",
+    ],
+    comingSoon: ["Progress insights across subjects"],
   },
 };
 

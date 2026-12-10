@@ -1,17 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { PlanTier } from "@/lib/plans";
 import { requireUser } from "@/lib/supabase/server";
 
-export type WaitlistState = { error: string | null };
+export type PlanState = { error: string | null };
 
-export async function joinPremiumWaitlist(): Promise<WaitlistState> {
+/** Pilot only: switches plan without payment. Replace with checkout when billing exists. */
+export async function switchPlan(plan: PlanTier): Promise<PlanState> {
+  if (plan !== "free" && plan !== "premium") return { error: "Unknown plan." };
   const { supabase } = await requireUser();
-  const { error } = await supabase.rpc("join_premium_waitlist");
+  const { error } = await supabase.rpc("set_my_plan", { p_plan: plan });
   if (error) {
-    console.error("joinPremiumWaitlist failed:", error.message);
-    return { error: "Couldn't add you to the waitlist. Please try again." };
+    console.error("switchPlan failed:", error.message);
+    return { error: "Couldn't change your plan. Please try again." };
   }
-  revalidatePath("/account");
+  revalidatePath("/", "layout");
   return { error: null };
 }

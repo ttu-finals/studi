@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -28,7 +29,7 @@ const STATUS: Record<DocumentStatus, { label: string; variant: "default" | "seco
 };
 
 /** Lists the user's documents and follows status/progress live through Supabase Realtime (RLS applies). */
-export function DocumentList({ initial, userId }: { initial: DocumentRow[]; userId: string }) {
+export function DocumentList({ initial, userId, empty }: { initial: DocumentRow[]; userId: string; empty: ReactNode }) {
   const [docs, setDocs] = useState(initial);
   const [live, setLive] = useState(true);
 
@@ -57,9 +58,7 @@ export function DocumentList({ initial, userId }: { initial: DocumentRow[]; user
     };
   }, [userId]);
 
-  if (docs.length === 0) {
-    return <p className="text-sm text-muted-foreground">No documents yet. Upload a PDF to get started.</p>;
-  }
+  if (docs.length === 0) return empty;
 
   const indexing = docs.some((d) => d.status === "queued" || d.status === "processing");
   return (
@@ -69,11 +68,11 @@ export function DocumentList({ initial, userId }: { initial: DocumentRow[]; user
           Live progress is paused. Refresh the page to see the latest status.
         </p>
       )}
-    <ul className="flex flex-col divide-y rounded-2xl border bg-card">
-      {docs.map((doc) => (
-        <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
-      ))}
-    </ul>
+      <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
+        {docs.map((doc) => (
+          <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
+        ))}
+      </ul>
     </div>
   );
 }
@@ -97,9 +96,14 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
   return (
     <li className="flex flex-col gap-2 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{doc.title}</p>
-          <p className="text-xs text-muted-foreground">{DOCUMENT_TYPE_LABELS[doc.type]}</p>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <FileText className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-medium">{doc.title}</p>
+            <p className="text-xs text-muted-foreground">{DOCUMENT_TYPE_LABELS[doc.type]}</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={status.variant}>{status.label}</Badge>

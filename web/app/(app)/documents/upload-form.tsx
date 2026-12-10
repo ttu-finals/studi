@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -24,12 +26,23 @@ async function looksLikePdf(file: File) {
   return new TextDecoder().decode(head) === "%PDF-";
 }
 
-export function UploadForm({ plan, maxPdfBytes }: { plan: PlanTier; maxPdfBytes: number }) {
+type Props = {
+  plan: PlanTier;
+  maxPdfBytes: number;
+  /** Called after a successful upload (the dialog closes). */
+  onDone?: () => void;
+  /** Lets the dialog stay open while an upload is running. */
+  onBusyChange?: (busy: boolean) => void;
+};
+
+export function UploadForm({ plan, maxPdfBytes, onDone, onBusyChange }: Props) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [title, setTitle] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const busy = stage.kind === "working";
+  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,49 +105,44 @@ export function UploadForm({ plan, maxPdfBytes }: { plan: PlanTier; maxPdfBytes:
 
     formRef.current?.reset();
     setTitle("");
+    setFileName(null);
     setStage({ kind: "done" });
     router.refresh(); // updates the "documents used" line
+    onDone?.();
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="file">PDF</Label>
-          <Input
-            id="file"
-            name="file"
-            type="file"
-            accept="application/pdf,.pdf"
-            required
-            disabled={busy}
-            onChange={(e) => {
-              const name = e.currentTarget.files?.[0]?.name;
-              if (name && !title) setTitle(name.replace(/\.pdf$/i, "").slice(0, 200));
-            }}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="type">Type</Label>
-          <select
-            id="type"
-            name="type"
-            required
-            disabled={busy}
-            defaultValue=""
-            className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="" disabled>
-              Choose a type…
-            </option>
-            {DOCUMENT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {DOCUMENT_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+    <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4">
+      <label
+        htmlFor="file"
+        className={cn(
+          "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition-colors",
+          fileName ? "border-brand/50 bg-brand-soft/40" : "border-border hover:border-foreground/30 hover:bg-muted/40",
+          busy && "pointer-events-none opacity-60",
+        )}
+      >
+        <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
+          <FileUp className="size-5" />
+        </span>
+        <span className="text-sm font-medium break-all">{fileName ?? "Choose a PDF"}</span>
+        <span className="text-xs text-muted-foreground">
+          {fileName ? "Tap to choose a different file" : `PDFs with selectable text, up to ${formatMegabytes(maxPdfBytes)}`}
+        </span>
+        <input
+          id="file"
+          name="file"
+          type="file"
+          accept="application/pdf,.pdf"
+          required
+          disabled={busy}
+          className="sr-only"
+          onChange={(e) => {
+            const name = e.currentTarget.files?.[0]?.name ?? null;
+            setFileName(name);
+            if (name && !title) setTitle(name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").slice(0, 200));
+          }}
+        />
+      </label>
       <div className="flex flex-col gap-2">
         <Label htmlFor="title">Title</Label>
         <Input
@@ -145,8 +153,29 @@ export function UploadForm({ plan, maxPdfBytes }: { plan: PlanTier; maxPdfBytes:
           disabled={busy}
           value={title}
           onChange={(e) => setTitle(e.currentTarget.value)}
-          placeholder="e.g. Cell Biology — Week 3"
+          placeholder="e.g. Cell Biology, Week 3"
+          className="h-11 rounded-xl text-base sm:text-sm"
         />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="type">Type</Label>
+        <select
+          id="type"
+          name="type"
+          required
+          disabled={busy}
+          defaultValue=""
+          className="h-11 rounded-xl border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:text-sm"
+        >
+          <option value="" disabled>
+            Choose a type…
+          </option>
+          {DOCUMENT_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {DOCUMENT_TYPE_LABELS[t]}
+            </option>
+          ))}
+        </select>
       </div>
 
       {stage.kind === "working" && (
@@ -167,11 +196,11 @@ export function UploadForm({ plan, maxPdfBytes }: { plan: PlanTier; maxPdfBytes:
       )}
       {stage.kind === "done" && (
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          Uploaded. Indexing continues below — you can leave this page.
+          Uploaded. Indexing continues in your library. You can leave this page.
         </p>
       )}
 
-      <Button type="submit" disabled={busy} className="self-start">
+      <Button type="submit" size="lg" disabled={busy} className="h-11 rounded-xl">
         {busy ? "Working…" : "Upload"}
       </Button>
     </form>

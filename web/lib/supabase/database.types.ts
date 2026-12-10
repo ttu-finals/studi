@@ -125,6 +125,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quiz_attempts": {
+                  Row: {
+                    "answers": (number)[],"created_at": string,"id": string,"quiz_id": string,"score": number,"total": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers": (number)[],"created_at"?: string,"id"?: string,"quiz_id": string,"score": number,"total": number,"user_id": string
+                  }
+                  Update: {
+                    "answers"?: (number)[],"created_at"?: string,"id"?: string,"quiz_id"?: string,"score"?: number,"total"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_attempts_quiz_id_fkey"
+      columns: ["quiz_id"]
+isOneToOne: false
+      referencedRelation: "quizzes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quizzes": {
+                  Row: {
+                    "created_at": string,"document_id": string | null,"id": string,"questions": NonNullable<Json>,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"document_id"?: string | null,"id"?: string,"questions": NonNullable<Json>,"title": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"document_id"?: string | null,"id"?: string,"questions"?: NonNullable<Json>,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quizzes_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"schools": {
                   Row: {
                     "id": string,"name": string,"short_name": string
@@ -158,9 +198,6 @@ isOneToOne: false
 "fail_document":
 { Args: { "p_document_id": string,"p_error": string }; Returns: undefined
                            },
-"join_premium_waitlist":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
 "kick_ingestion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -188,6 +225,14 @@ isOneToOne: false
 "save_chunk_embeddings":
 { Args: { "p_document_id": string,"p_lease_seconds"?: number,"p_rows": Json }; Returns: {
               "chunk_count": number,"done": boolean,"embedded_count": number
+            }[]
+                           },
+"set_my_plan":
+{ Args: { "p_plan": Database["public"]['Enums']["plan_tier"] }; Returns: undefined
+                           },
+"submit_quiz_attempt":
+{ Args: { "p_answers": (number)[],"p_quiz_id": string }; Returns: {
+              "score": number,"total": number
             }[]
                            },
 "user_plan":
