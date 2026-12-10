@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { ReviewButton } from "@/components/quiz/review-button";
 import { computeInsights, MASTERY_LABEL, type Insights } from "@/lib/quiz/insights";
 import { loadQuizHistory } from "@/lib/quiz/load";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
+import { GettingStarted } from "@/components/onboarding/getting-started";
 
 /** Ghana is on UTC all year; schools are all in Ghana. */
 function greeting(now: Date) {
@@ -33,12 +35,15 @@ async function Home() {
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub ?? "";
 
-  const [profile, docs, chats, history] = await Promise.all([
+  const [profile, docs, chats, history, asked, attempts] = await Promise.all([
     supabase.from("profiles").select("display_name, plan").eq("id", userId).maybeSingle(),
     supabase.from("documents").select("status"),
     supabase.from("conversations").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(5),
     // Progress is a nice-to-have on Home: never fail the page over it.
     loadQuizHistory(supabase).catch(() => []),
+    // Getting started: has the student asked anything or finished a quiz yet?
+    supabase.from("messages").select("id", { count: "exact", head: true }).eq("role", "user"),
+    supabase.from("quiz_attempts").select("id", { count: "exact", head: true }),
   ]);
   const failed = profile.error ?? docs.error ?? chats.error;
   if (failed) throw new Error(`Loading home failed: ${failed.message}`);
@@ -48,6 +53,10 @@ async function Home() {
   const firstName = profile.data?.display_name?.split(" ")[0];
   const insights = profile.data?.plan === "premium" ? computeInsights(history) : null;
   const ready = documents.filter((d) => d.status === "ready").length;
+  const isPremium = profile.data?.plan === "premium";
+  const progress = { uploaded: documents.length > 0, asked: (asked.count ?? 0) > 0, quizzed: (attempts.count ?? 0) > 0 };
+  // Nothing in Studi yet: open the welcome walk-through.
+  const fresh = documents.length === 0 && recent.length === 0 && !progress.quizzed;
   const indexing = documents.filter((d) => d.status === "queued" || d.status === "processing" || d.status === "uploading").length;
 
   return (
@@ -127,6 +136,8 @@ async function Home() {
         </Link>
       </div>
 
+      <GettingStarted userId={userId} progress={progress} isPremium={isPremium} />
+
       {insights && insights.attempts > 0 && <ReviseNext insights={insights} />}
 
       {recent.length > 0 && (
@@ -158,6 +169,8 @@ async function Home() {
           </ul>
         </section>
       )}
+
+      <WelcomeTour userId={userId} fresh={fresh} isPremium={isPremium} />
     </div>
   );
 }

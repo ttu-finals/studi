@@ -81,6 +81,15 @@ async function AccountDetails() {
             <dt className="text-xs text-muted-foreground">Member since</dt>
             <dd className="font-medium">{since}</dd>
           </div>
+          <Link href="/#tour" className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/60">
+            <div className="min-w-0">
+              <dt className="text-xs text-muted-foreground">New here?</dt>
+              <dd className="truncate font-medium">How Studi works</dd>
+            </div>
+            <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-brand-ink">
+              Take the tour <ChevronRight className="size-3.5" />
+            </span>
+          </Link>
         </dl>
       </section>
 
