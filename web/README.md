@@ -58,12 +58,28 @@ Live end-to-end test (uses Gemini quota): `pnpm build && pnpm start`, then `RUN_
 
 Lighthouse no longer has a PWA category (removed in Lighthouse 12). Check installability in Chrome DevTools → Application → Manifest, which runs the same test Chrome uses before offering to install.
 
-## Hosted (Supabase + Vercel)
+## Deploying (Supabase + Vercel)
 
-- Supabase dashboard → Authentication → Sign In / Providers → Google: paste client id and secret; disable Email.
-- Authentication → URL Configuration: Site URL = production URL; Redirect URLs = `http://localhost:3000/auth/callback`, `https://*-<vercel-team>.vercel.app/auth/callback`, production `/auth/callback`.
-- Vercel project root directory: `web`. Env vars (Production + Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `CRON_SECRET` (e.g. `openssl rand -hex 32`).
-- Set the Vault secrets above with the production URL.
+Pick one region for both, close to users: functions query the database many times per request.
+
+1. **Supabase project.** Create it (dashboard, or `pnpm supabase projects create studi --org-id … --region … --db-password …`), then from `web/`:
+   ```sh
+   SUPABASE_DB_PASSWORD=… APP_URL=https://<production-domain> CRON_SECRET=$(openssl rand -hex 32) scripts/setup-hosted.sh <project-ref>
+   ```
+   It links the project, pushes the migrations and stores the Vault secrets the ingestion tick needs. Keep the `CRON_SECRET` for step 4. Safe to re-run (for example after the domain changes).
+2. **Google OAuth client** (Google Cloud Console → APIs & Services → Credentials → OAuth client ID, type *Web application*). Authorized redirect URIs: `https://<project-ref>.supabase.co/auth/v1/callback` (and `http://127.0.0.1:54321/auth/v1/callback` for local sign-in). Consent screen: External, publish it (the basic profile and email scopes need no review).
+3. **Supabase Auth** (dashboard → Authentication):
+   - Sign In / Providers: enable Google with the client id and secret; disable Email and Phone.
+   - URL Configuration: Site URL = `https://<production-domain>`; Redirect URLs = `https://<production-domain>/**`, `https://*-<vercel-team>.vercel.app/**` (previews), `http://localhost:3000/**`.
+4. **Vercel project** from the GitHub repo, root directory `web`, Functions region matching Supabase (Project Settings → Functions). Environment variables for Production and Preview:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys), `GOOGLE_GENERATIVE_AI_API_KEY`, `CRON_SECRET`; optionally `GEMINI_CHAT_MODEL`.
+5. **Smoke test** the deployment (checks pages, PWA files, API protection, the tick secret and that Supabase sends sign-in to Google):
+   ```sh
+   SMOKE_URL=https://<production-domain> CRON_SECRET=… NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=… pnpm vitest run tests/smoke.test.ts
+   ```
+   Then by hand: sign in with Google, pick a school, upload a PDF, ask a question, install the app on a phone.
+
+Free Supabase projects pause after a week without activity; restore from the dashboard before a demo.
 
 ## Scripts
 
