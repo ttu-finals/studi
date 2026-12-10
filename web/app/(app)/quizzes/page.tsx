@@ -55,26 +55,6 @@ async function QuizzesContent() {
 
   return (
     <div className="flex flex-col gap-5">
-      {isPremium ? <NewQuizForm documents={pickerDocs} /> : <Upsell />}
-
-      {isPremium && insights.dueCount > 0 && (
-        <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
-              <RotateCcw className="size-5" />
-            </span>
-            <div>
-              <h2 className="font-semibold">Revise your mistakes</h2>
-              <p className="text-sm text-muted-foreground">
-                {insights.dueCount} {insights.dueCount === 1 ? "question" : "questions"} you missed. Instant, no waiting for a
-                new quiz.
-              </p>
-            </div>
-          </div>
-          <ReviewButton count={insights.dueCount} className="w-full sm:w-auto" />
-        </section>
-      )}
-
       {insights.attempts > 0 && (
         <Link
           href="/quizzes/progress"
@@ -95,6 +75,26 @@ async function QuizzesContent() {
             <Stat label="Quizzes made" value={String(list.length)} />
           </span>
         </Link>
+      )}
+
+      {isPremium ? <NewQuizForm documents={pickerDocs} /> : <Upsell />}
+
+      {isPremium && insights.dueCount > 0 && (
+        <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
+              <RotateCcw className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">Revise your mistakes</h2>
+              <p className="text-sm text-muted-foreground">
+                {insights.dueCount} {insights.dueCount === 1 ? "question" : "questions"} you missed. Instant, no waiting for a
+                new quiz.
+              </p>
+            </div>
+          </div>
+          <ReviewButton count={insights.dueCount} className="w-full sm:w-auto" />
+        </section>
       )}
 
       {list.length > 0 && (
