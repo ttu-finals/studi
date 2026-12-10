@@ -1,0 +1,65 @@
+----- PAGE 1 -----
+
+CSC 201 · Lecture Notes
+Introduction to Networks — Week 1
+
+The OSI model has seven layers. Layer 1 handles   specific	concerns.
+This sentence continues the paragraph.
+
+A second paragraph on page 1. It ends here!
+Page 1 of 6
+
+----- PAGE 2 -----
+
+CSC 201 · Lecture Notes
+Introduction to Networks — Week 2
+
+The OSI model has seven layers. Layer 2 handles   specific	concerns.
+This sentence continues the paragraph.
+
+A second paragraph on page 2. It ends here!
+Page 2 of 6
+
+----- PAGE 3 -----
+
+csc 201 · LECTURE NOTES
+Introduction to Networks — Week 3
+
+The OSI model has seven layers. Layer 3 handles   specific	concerns.
+This sentence continues the paragraph.
+
+A second paragraph on page 3. It ends here!
+Page 3 of 6
+
+----- PAGE 4 -----
+
+CSC 201 · Lecture Notes
+Introduction to Networks — Week 4
+
+The OSI model has seven layers. Layer 4 handles   specific	concerns.
+This sentence continues the paragraph.
+
+A second paragraph on page 4. It ends here!
+Page 4 of 6
+
+----- PAGE 5 -----
+
+CSC 201 · Lecture Notes
+Introduction to Networks — Week 5
+
+The OSI model has seven layers. Layer 5 handles   specific	concerns.
+This sentence continues the paragraph.
+
+A second paragraph on page 5. It ends here!
+Page 5 of 6
+
+----- PAGE 6 -----
+
+CSC 201 · Lecture Notes
+Introduction to Networks — Week 6
+
+The OSI model has seven layers. Layer 6 handles   specific	concerns.
+This sentence continues the paragraph.
+
+A second paragraph on page 6. It ends here!
+Page 6 of 6

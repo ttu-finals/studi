@@ -38,3 +38,6 @@ next-env.d.ts
 ## Supabase local
 supabase/.branches/
 supabase/.temp/
+
+## Golden outputs from real PDFs (copyrighted content; never commit)
+web/tests/golden/private/
