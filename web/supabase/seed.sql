@@ -1,0 +1,1 @@
+-- Local-only seed data. Reference data (schools) lives in migrations so hosted projects get it too.

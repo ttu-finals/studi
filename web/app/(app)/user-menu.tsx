@@ -10,11 +10,24 @@ export async function UserMenu() {
   // proxy.ts is the primary gate; this is defence in depth.
   if (!data?.claims) redirect("/login");
 
-  const email = typeof data.claims.email === "string" ? data.claims.email : null;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, school:schools(short_name)")
+    .eq("id", data.claims.sub)
+    .maybeSingle();
+
+  // First sign-in: pick a school before using the app.
+  if (!profile?.school) redirect("/onboarding");
+
+  const name = profile.display_name ?? (typeof data.claims.email === "string" ? data.claims.email : null);
 
   return (
     <div className="flex items-center gap-3 text-sm">
-      {email && <span className="text-muted-foreground">{email}</span>}
+      {name && (
+        <span className="text-muted-foreground">
+          {name} · {profile.school.short_name}
+        </span>
+      )}
       <form action={signOut}>
         <Button variant="outline" size="sm" type="submit">Sign out</Button>
       </form>

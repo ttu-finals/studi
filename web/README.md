@@ -18,6 +18,12 @@ Next.js 16 + Supabase rewrite of RagApi. Plan: [../docs/PWA_MIGRATION_PLAN.md](.
 3. **App env:** `cp .env.example .env.local` and fill `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from `pnpm db status`.
 4. `pnpm dev` → http://localhost:3000 → *Continue with Google*.
 
+## Database
+
+- Migrations: `supabase/migrations/` (schema, RLS, column grants, storage bucket and policies, schools seed).
+- Users can only write the columns they need (e.g. document `title`); status, counts and chunks are written by server code with the secret key.
+- Push to the hosted project: `pnpm db link --project-ref <ref>` then `pnpm db db push`.
+
 ## Hosted (Supabase + Vercel)
 
 - Supabase dashboard → Authentication → Sign In / Providers → Google: paste client id and secret; disable Email.
@@ -31,4 +37,6 @@ Next.js 16 + Supabase rewrite of RagApi. Plan: [../docs/PWA_MIGRATION_PLAN.md](.
 | `pnpm dev` / `pnpm build` | Next.js |
 | `pnpm test` | Vitest unit tests (`tests/`) |
 | `pnpm typecheck` / `pnpm lint` | Types and ESLint |
-| `pnpm db <cmd>` | Supabase CLI (`start`, `stop`, `status`, `migration new`, `test db`) |
+| `pnpm db <cmd>` | Supabase CLI (`start`, `stop`, `status`, `migration new`, `db reset`) |
+| `pnpm db test db` | pgTAP RLS tests (`supabase/tests/database/`) — needs the local stack |
+| `pnpm gen:types` | Regenerate `lib/supabase/database.types.ts` after a migration |
