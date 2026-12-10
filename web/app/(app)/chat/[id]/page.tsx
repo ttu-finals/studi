@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import type { Source, StudiUIMessage } from "@/lib/rag/types";
+import { toUIMessages } from "@/lib/rag/messages";
 import { createClient } from "@/lib/supabase/server";
 import { PageTransition, Reveal } from "@/components/motion/page-transition";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,16 +35,7 @@ async function Conversation({ params }: Pick<PageProps<"/chat/[id]">, "params">)
   const rows = msgs.data;
   const readyDocs = docs.count;
 
-  const messages: StudiUIMessage[] = (rows ?? []).map((m) => ({
-    id: String(m.id),
-    role: m.role,
-    parts: [
-      ...(m.role === "assistant" && Array.isArray(m.sources) && m.sources.length
-        ? [{ type: "data-sources" as const, data: { sources: m.sources as Source[] } }]
-        : []),
-      { type: "text" as const, text: m.content },
-    ],
-  }));
+  const messages = toUIMessages(rows ?? []);
 
   return <Chat id={conversation.id} title={conversation.title} initialMessages={messages} hasDocuments={(readyDocs ?? 0) > 0} />;
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { toUIMessages } from "@/lib/rag/messages";
 import { requireUser } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,4 +53,20 @@ export async function deleteConversation(id: string) {
   }
   revalidatePath("/chat", "layout");
   redirect("/chat");
+}
+
+/**
+ * The chat's saved messages. Used after a dropped connection: the server finishes and saves
+ * an answer even when the phone loses signal, so the client reloads it from here.
+ */
+export async function savedMessages(id: string) {
+  if (!UUID.test(id)) return { ok: false as const };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id, role, content, sources")
+    .eq("conversation_id", id)
+    .order("created_at");
+  if (error) return { ok: false as const };
+  return { ok: true as const, messages: toUIMessages(data) };
 }

@@ -4,15 +4,18 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronLeft, FileUp, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
+import { ChevronLeft, CloudLightning, FileUp, Hourglass, Loader2, Pencil, Sparkles, Trash2, TriangleAlert, WifiOff } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { EmptyState } from "@/components/empty-state";
 import { toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useOnline } from "@/lib/hooks/use-online";
+import { recoveredAnswer } from "@/lib/rag/messages";
 import type { Source, StudiUIMessage } from "@/lib/rag/types";
-import { deleteConversation, renameConversation } from "../actions";
+import { deleteConversation, renameConversation, savedMessages } from "../actions";
 
 /** Starting points for an empty chat: the questions students ask first. */
 const STARTERS = [
@@ -23,18 +26,47 @@ const STARTERS = [
 
 type Props = { id: string; title: string; initialMessages: StudiUIMessage[]; hasDocuments: boolean };
 
+/** The fetch or the stream broke (no signal, Wi-Fi switch, phone asleep), not a server error. */
+function isConnectionError(error: Error) {
+  return (
+    !navigator.onLine ||
+    /failed to fetch|load failed|networkerror|network error|network connection was lost|terminated|err_network|err_internet/i.test(
+      error.message,
+    )
+  );
+}
+
+/**
+ * No new text for this long mid-answer means the stream has stalled (often a dead mobile
+ * connection). Only while streaming: before the first word, a busy AI provider can
+ * legitimately take this long, and a dead connection there surfaces as a fetch error.
+ */
+const STALL_MS = 30_000;
+/** How long to look for an answer the server saved after the connection dropped. */
+const RECOVER_FOR_MS = 60_000;
+const RECOVER_EVERY_MS = 3_000;
+/** The server records the question within seconds of starting; absent after this, it never arrived. */
+const UNSENT_AFTER_MS = 15_000;
+
+type Recovery = { question: string; questionsAsked: number; outcome: "pending" | "lost" | "unsent" };
+type RecoveryPhase = "waiting" | "checking" | "lost" | "unsent";
+
 /** Errors from /api/chat are JSON ({ error }) with a user-safe message. */
 function errorText(error: Error) {
-  if (!navigator.onLine || /failed to fetch|load failed|networkerror/i.test(error.message)) {
-    return "You're offline. Check your connection and try again.";
-  }
+  // The server's own reason first: it holds even if the phone has since gone offline.
   try {
     const parsed = JSON.parse(error.message) as { error?: string };
     if (parsed.error) return parsed.error;
   } catch {
     // not JSON: a network failure or a mid-stream error message
   }
+  if (isConnectionError(error)) return "You're offline. Check your connection and try again.";
   return error.message && error.message.length < 200 ? error.message : "Something went wrong. Please try again.";
+}
+
+/** The AI provider is overloaded (503 from /api/chat): temporary, worth a retry shortly. */
+function isBusyError(error: Error) {
+  return /busy right now/i.test(error.message);
 }
 
 /** The daily plan limit: offer Premium instead of a retry that would fail again. */
@@ -52,8 +84,10 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
   // Messages already on the page when it loaded don't animate in; new ones do.
   const [loadedIds] = useState(() => new Set(initialMessages.map((m) => m.id)));
+  const online = useOnline();
+  const [recovery, setRecovery] = useState<Recovery | null>(null);
 
-  const { messages, sendMessage, status, error, regenerate, stop, clearError } = useChat<StudiUIMessage>({
+  const { messages, setMessages, sendMessage, status, error, regenerate, stop, clearError } = useChat<StudiUIMessage>({
     id,
     messages: initialMessages,
     transport: new DefaultChatTransport({
@@ -71,16 +105,102 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
     }),
     // The first question renames the chat; refresh the sidebar.
     onFinish: () => router.refresh(),
+    // A broken connection mid-answer: the server keeps writing and saves it, so recover it.
+    onError: (e) => {
+      if (isConnectionError(e)) startRecovery();
+    },
   });
 
   const busy = status === "submitted" || status === "streaming";
+
+  // Read by callbacks (onError, timers, events) that must see the latest messages.
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  function startRecovery() {
+    const current = messagesRef.current;
+    const last = current.findLast((m) => m.role === "user");
+    const question = (last?.parts ?? [])
+      .filter((p) => p.type === "text")
+      .map((p) => p.text)
+      .join("");
+    if (!question) return;
+    setRecovery({ question, questionsAsked: current.filter((m) => m.role === "user").length, outcome: "pending" });
+  }
+  const onDropped = useEffectEvent(() => {
+    void stop();
+    startRecovery();
+  });
+
+  // Phones often don't error when the signal dies: the stream just stops. Treat silence as a drop.
+  useEffect(() => {
+    if (status !== "streaming") return;
+    const timer = setTimeout(onDropped, STALL_MS);
+    return () => clearTimeout(timer);
+  }, [status, messages]);
+
+  // Going offline while an answer streams: stop waiting on a dead request and say so now.
+  useEffect(() => {
+    if (!busy) return;
+    window.addEventListener("offline", onDropped);
+    return () => window.removeEventListener("offline", onDropped);
+  }, [busy]);
+
+  const finishRecovery = useEffectEvent((saved: StudiUIMessage[]) => {
+    // Earlier messages are already on screen; only the recovered answer animates in.
+    saved.slice(0, -1).forEach((m) => loadedIds.add(m.id));
+    setMessages(saved);
+    clearError();
+    setRecovery(null);
+    toast("Recovered your answer");
+  });
+
+  // The server keeps writing after a drop and saves the answer: once online, fetch it.
+  const pending = recovery?.outcome === "pending";
+  useEffect(() => {
+    if (!recovery || recovery.outcome !== "pending" || !online) return;
+    let cancelled = false;
+    const started = Date.now();
+    void (async () => {
+      while (!cancelled) {
+        const result = await savedMessages(id).catch(() => null);
+        if (cancelled) return;
+        if (result?.ok) {
+          const { asked, answered } = recoveredAnswer(result.messages, recovery.question, recovery.questionsAsked);
+          if (answered) return finishRecovery(result.messages);
+          const elapsed = Date.now() - started;
+          if (!asked && elapsed > UNSENT_AFTER_MS) return setRecovery({ ...recovery, outcome: "unsent" });
+          if (elapsed > RECOVER_FOR_MS) return setRecovery({ ...recovery, outcome: asked ? "lost" : "unsent" });
+        }
+        await new Promise((r) => setTimeout(r, RECOVER_EVERY_MS));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [recovery, online, id]);
+  const recoveryPhase: RecoveryPhase | null = !recovery
+    ? null
+    : pending
+      ? online
+        ? "checking"
+        : "waiting"
+      : (recovery.outcome as "lost" | "unsent");
+
+  function retryAfterDrop() {
+    setRecovery(null);
+    clearError();
+    void regenerate();
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, status]);
 
   function ask(text: string) {
-    if (!text || busy) return;
+    if (!text || busy || !online || recovery) return;
     clearError();
     void sendMessage({ text });
     setInput("");
@@ -151,19 +271,15 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
             </p>
           )}
 
-          {error && (
-            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 p-3 text-sm">
-              <span className="text-destructive">{errorText(error)}</span>
-              {wantsUpgrade(error) ? (
-                <Button size="sm" render={<Link href="/account#plans" />} nativeButton={false}>
-                  See Premium
-                </Button>
-              ) : (
-                <Button size="sm" variant="outline" onClick={() => void regenerate()}>
-                  Try again
-                </Button>
-              )}
-            </div>
+          {recoveryPhase && <RecoveryNotice phase={recoveryPhase} onRetry={retryAfterDrop} />}
+
+          {error && !recovery && (
+            <ChatErrorNotice
+              message={errorText(error)}
+              upgrade={wantsUpgrade(error)}
+              busy={isBusyError(error)}
+              onRetry={() => void regenerate()}
+            />
           )}
           <div ref={bottomRef} />
         </div>
@@ -190,13 +306,97 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
             <Button type="button" variant="outline" onClick={() => void stop()}>
               Stop
             </Button>
+          ) : !online ? (
+            <Button type="button" variant="outline" disabled>
+              <WifiOff /> Offline
+            </Button>
           ) : (
-            <Button type="submit" disabled={!input.trim()}>
+            <Button type="submit" disabled={!input.trim() || !!recovery}>
               Send
             </Button>
           )}
         </div>
       </form>
+    </div>
+  );
+}
+
+/** A failed answer: the reason in plain words and the next step. */
+function ChatErrorNotice({
+  message,
+  upgrade,
+  busy,
+  onRetry,
+}: {
+  message: string;
+  upgrade: boolean;
+  busy: boolean;
+  onRetry: () => void;
+}) {
+  const Icon = upgrade ? Hourglass : busy ? CloudLightning : TriangleAlert;
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border bg-card p-4 text-sm animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-xl",
+          busy || upgrade ? "bg-brand-soft text-brand-ink" : "bg-destructive/10 text-destructive",
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="font-medium">
+          {upgrade ? "You've reached today's limit" : busy ? "Studi is very busy right now" : "Couldn't answer that"}
+        </p>
+        <p className="text-muted-foreground">{message}</p>
+        {upgrade ? (
+          <Button size="sm" className="mt-2 w-fit" render={<Link href="/account#plans" />} nativeButton={false}>
+            See Premium
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" className="mt-2 w-fit" onClick={onRetry}>
+            Try again
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Shown under a cut-off answer while Studi fetches the saved one, or when it can't. */
+function RecoveryNotice({ phase, onRetry }: { phase: RecoveryPhase; onRetry: () => void }) {
+  const copy = {
+    waiting: {
+      title: "Connection lost",
+      body: "Your answer is still being written. It will show up here when you're back online.",
+    },
+    checking: { title: "Reconnecting…", body: "Fetching the rest of your answer." },
+    lost: { title: "This answer didn't finish", body: "Try again and Studi will answer from the start." },
+    unsent: { title: "Your question didn't send", body: "The connection dropped before it reached Studi." },
+  }[phase];
+  const failed = phase === "lost" || phase === "unsent";
+  return (
+    <div
+      role={failed ? "alert" : "status"}
+      className="flex items-start gap-3 rounded-2xl border bg-card p-4 text-sm animate-in fade-in slide-in-from-bottom-2 duration-300"
+    >
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-xl",
+          failed ? "bg-destructive/10 text-destructive" : "bg-brand-soft text-brand-ink",
+        )}
+      >
+        {phase === "checking" ? <Loader2 className="size-4 animate-spin" /> : <WifiOff className="size-4" />}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="font-medium">{copy.title}</p>
+        <p className="text-muted-foreground">{copy.body}</p>
+        {failed && (
+          <Button size="sm" className="mt-2 w-fit" onClick={onRetry}>
+            {phase === "unsent" ? "Send again" : "Try again"}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
