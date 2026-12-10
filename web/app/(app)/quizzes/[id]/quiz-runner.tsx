@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, Check, Quote, RotateCcw, Trash2, X } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ export function QuizRunner({ id, title, questions }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const question = questions[index]!;
   const chosen = answers[index] ?? null;
   const answered = chosen !== null;
@@ -31,8 +32,17 @@ export function QuizRunner({ id, title, questions }: Props) {
     setAnswers((a) => a.map((v, i) => (i === index ? option : v)));
   }
 
+  // Bring the explanation into view once an answer is chosen.
+  useEffect(() => {
+    if (answered) feedbackRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [answered, index]);
+
   function next() {
-    if (!last) return setIndex(index + 1);
+    if (!last) {
+      setIndex(index + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setError(null);
     start(async () => {
       const saved = await submitAttempt(id, answers as number[]);
@@ -178,7 +188,7 @@ export function QuizRunner({ id, title, questions }: Props) {
         </ul>
 
         {answered && (
-          <div aria-live="polite" className="flex flex-col gap-3 rounded-xl bg-muted/60 p-4 text-sm">
+          <div ref={feedbackRef} aria-live="polite" className="flex scroll-mb-40 flex-col gap-3 rounded-xl bg-muted/60 p-4 text-sm">
             <p className={cn("font-semibold", chosen === question.answer ? "text-teal-700 dark:text-success" : "text-destructive")}>
               {chosen === question.answer ? "Correct!" : "Not quite."}
             </p>
@@ -197,14 +207,23 @@ export function QuizRunner({ id, title, questions }: Props) {
         )}
       </section>
 
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <Button size="lg" className="h-11 rounded-xl" disabled={!answered || pending} onClick={next}>
-        {pending ? "Saving…" : last ? "See results" : "Next question"}
-      </Button>
+      {/* Pinned above the phone bottom nav so it's always visible and tappable. */}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 flex flex-col gap-2 border-t bg-canvas/95 px-4 pt-3 pb-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button
+          size="lg"
+          variant={answered ? "default" : "outline"}
+          className="h-12 w-full rounded-xl text-base"
+          disabled={!answered || pending}
+          onClick={next}
+        >
+          {pending ? "Saving…" : !answered ? "Choose an answer" : last ? "See results" : "Next question"}
+        </Button>
+      </div>
     </div>
   );
 }

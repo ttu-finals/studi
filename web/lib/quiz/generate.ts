@@ -62,7 +62,7 @@ Write ${count} multiple-choice questions on "${documentTitle}" using ONLY the pa
 - Don't use "All of the above" or "None of the above".
 - Spread questions across different passages; don't repeat a fact.
 - Write formulas in plain text, never LaTeX.
-- "passage" is the number of the passage the question is based on.
+- "passage" is the number of the passage the question is based on. Never mention passage numbers in the question or explanation; students don't see them. Explain using the subject itself (e.g. "The Constitution makes the Supreme Court...").
 
 Passages:
 ${numbered}`;
