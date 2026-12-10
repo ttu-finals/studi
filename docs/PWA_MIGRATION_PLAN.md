@@ -1,6 +1,6 @@
 # RagApi → PWA: Architecture and Migration Plan
 
-Status: approved plan, not yet started (2026-12-10).
+Status: Phase 0 in progress (2026-12-10) — app lives in `web/` on the `pwa` branch.
 
 ## 0. Decisions
 
