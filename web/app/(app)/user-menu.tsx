@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "./actions";
+import { SignOutForm } from "@/components/offline/sign-out-form";
 
 /**
  * Reads the session at request time; streamed inside <Suspense> so the shell stays static.
@@ -40,11 +40,11 @@ export async function UserMenu() {
           <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">Premium</span>
         )}
       </Link>
-      <form action={signOut}>
+      <SignOutForm>
         <SubmitButton variant="outline" size="sm" pendingLabel="Signing out…">
           Sign out
         </SubmitButton>
-      </form>
+      </SignOutForm>
     </div>
   );
 }

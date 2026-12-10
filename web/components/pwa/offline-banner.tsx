@@ -32,13 +32,19 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-[60] flex justify-center px-4 md:top-16"
+      className="offline-pill pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-[60] flex justify-center px-4 md:top-16"
     >
       <span
         className="flex items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-medium text-white shadow-lg animate-[toast-in_220ms_var(--ease-out)_both]"
       >
         {online ? <Wifi className="size-4 text-success" /> : <CloudOff className="size-4 text-brand" />}
-        {online ? "Back online" : "You're offline. Studi will carry on when you're back."}
+        {online ? "Back online" : "You're offline"}
+        {!online && (
+          // A full page load on purpose: the service worker answers it with the offline library.
+          <a href="/offline" className="pointer-events-auto -my-1 -mr-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
+            Open saved
+          </a>
+        )}
       </span>
     </div>
   );

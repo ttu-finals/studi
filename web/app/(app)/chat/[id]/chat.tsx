@@ -6,15 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { ChevronLeft, CloudLightning, FileUp, Hourglass, Loader2, Pencil, Sparkles, Trash2, TriangleAlert, WifiOff } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { MessageView } from "@/components/chat/message-view";
 import { EmptyState } from "@/components/empty-state";
 import { toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useOnline } from "@/lib/hooks/use-online";
+import { requestChatSync } from "@/lib/offline/sync";
 import { recoveredAnswer } from "@/lib/rag/messages";
-import type { Source, StudiUIMessage } from "@/lib/rag/types";
+import type { StudiUIMessage } from "@/lib/rag/types";
 import { deleteConversation, renameConversation, savedMessages } from "../actions";
 
 /** Starting points for an empty chat: the questions students ask first. */
@@ -104,7 +104,10 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
       prepareSendMessagesRequest: ({ messages, id }) => ({ body: { id, message: messages[messages.length - 1] } }),
     }),
     // The first question renames the chat; refresh the sidebar.
-    onFinish: () => router.refresh(),
+    onFinish: () => {
+      router.refresh();
+      requestChatSync(); // keep the offline copy of this chat current
+    },
     // A broken connection mid-answer: the server keeps writing and saves it, so recover it.
     onError: (e) => {
       if (isConnectionError(e)) startRecovery();
@@ -398,52 +401,6 @@ function RecoveryNotice({ phase, onRetry }: { phase: RecoveryPhase; onRetry: () 
         )}
       </div>
     </div>
-  );
-}
-
-function MessageView({ message }: { message: StudiUIMessage }) {
-  const text = message.parts
-    .filter((p) => p.type === "text")
-    .map((p) => p.text)
-    .join("");
-  const sources = message.parts.find((p) => p.type === "data-sources")?.data.sources ?? [];
-
-  if (message.role === "user") {
-    return (
-      <div className="ml-auto max-w-[85%] rounded-2xl bg-muted px-4 py-2 text-sm whitespace-pre-wrap">{text}</div>
-    );
-  }
-
-  const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
-  const shown = sources.filter((s) => cited.has(s.n));
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="prose-studi text-sm leading-relaxed">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{text || "…"}</ReactMarkdown>
-      </div>
-      {shown.length > 0 && <Sources sources={shown} />}
-    </div>
-  );
-}
-
-function Sources({ sources }: { sources: Source[] }) {
-  return (
-    <details className="rounded-lg border text-sm">
-      <summary className="cursor-pointer px-3 py-2 text-muted-foreground">
-        Sources ({sources.length})
-      </summary>
-      <ol className="flex flex-col gap-3 px-3 pb-3">
-        {sources.map((s) => (
-          <li key={s.n} className="flex flex-col gap-1">
-            <span className="font-medium">
-              [{s.n}] {s.title}
-            </span>
-            <span className="text-muted-foreground">{s.excerpt}</span>
-          </li>
-        ))}
-      </ol>
-    </details>
   );
 }
 

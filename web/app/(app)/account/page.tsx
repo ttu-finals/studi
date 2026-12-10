@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMegabytes, PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "../actions";
+import { SignOutForm } from "@/components/offline/sign-out-form";
 import { Avatar } from "../user-menu";
 import { DowngradeButton, UpgradeButton } from "./plan-buttons";
 
@@ -106,7 +106,7 @@ async function AccountDetails() {
         </div>
       </section>
 
-      <form action={signOut}>
+      <SignOutForm>
         <SubmitButton
           variant="outline"
           size="lg"
@@ -116,7 +116,7 @@ async function AccountDetails() {
           <LogOut />
           Sign out
         </SubmitButton>
-      </form>
+      </SignOutForm>
     </div>
   );
 }

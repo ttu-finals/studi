@@ -315,6 +315,9 @@
   animation: grow-x 700ms var(--ease-out) both;
 }
 
+/* The offline page says it's offline itself: no pill on top of it. */
+body:has([data-offline-page]) .offline-pill { display: none; }
+
 /* "Thinking" dots: three dots that rise in turn. */
 @keyframes dot-bounce {
   0%, 60%, 100% { translate: 0 0; opacity: 0.4; }

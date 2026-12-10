@@ -1,13 +1,18 @@
 "use client";
 
 import { type ReactNode, useEffect, useState, useTransition } from "react";
-import { FileText } from "lucide-react";
+import Link from "next/link";
+import { FileText, Trash2 } from "lucide-react";
 import { toast } from "@/components/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DOCUMENT_TYPE_LABELS, type DocumentStatus, type DocumentType } from "@/lib/ingest/limits";
 import { createClient } from "@/lib/supabase/browser";
+import { OfflineToggle } from "@/components/offline/offline-toggle";
+import { removeDocOffline } from "@/lib/offline/sync";
+import { formatBytes, useOfflineDocs } from "@/lib/offline/use-offline-docs";
+import type { OfflineDoc } from "@/lib/offline/db";
 import { cn } from "@/lib/utils";
 import { deleteDocument, startIngestion } from "./actions";
 
@@ -34,6 +39,7 @@ const STATUS: Record<DocumentStatus, { label: string; variant: "default" | "seco
 export function DocumentList({ initial, userId, empty }: { initial: DocumentRow[]; userId: string; empty: ReactNode }) {
   const [docs, setDocs] = useState(initial);
   const [live, setLive] = useState(true);
+  const offline = useOfflineDocs();
 
   useEffect(() => {
     const supabase = createClient();
@@ -72,14 +78,33 @@ export function DocumentList({ initial, userId, empty }: { initial: DocumentRow[
       )}
       <ul className="stagger flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
         {docs.map((doc) => (
-          <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
+          <DocumentItem
+            key={doc.id}
+            doc={doc}
+            userId={userId}
+            saved={offline?.get(doc.id)}
+            offlineReady={offline !== null}
+            onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))}
+          />
         ))}
       </ul>
     </div>
   );
 }
 
-function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => void }) {
+function DocumentItem({
+  doc,
+  userId,
+  saved,
+  offlineReady,
+  onRemoved,
+}: {
+  doc: DocumentRow;
+  userId: string;
+  saved: OfflineDoc | undefined;
+  offlineReady: boolean;
+  onRemoved: () => void;
+}) {
   const [pending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
   const status = STATUS[doc.status];
@@ -96,18 +121,34 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
   }
 
   return (
-    <li className={cn("flex flex-col gap-2 p-4 transition-opacity", pending && "opacity-60")}>
+    <li className={cn("relative flex flex-col gap-2 p-4 transition-[opacity,background-color] has-[a:hover]:bg-muted/40", pending && "opacity-60")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <FileText className="size-5" />
           </span>
           <div className="min-w-0">
-            <p className="truncate font-medium">{doc.title}</p>
-            <p className="text-xs text-muted-foreground">{DOCUMENT_TYPE_LABELS[doc.type]}</p>
+            {doc.status === "ready" ? (
+              <Link
+                href={`/documents/${doc.id}`}
+                transitionTypes={["nav-forward"]}
+                className="block truncate font-medium underline-offset-4 after:absolute after:inset-0 hover:underline"
+              >
+                {doc.title}
+              </Link>
+            ) : (
+              <p className="truncate font-medium">{doc.title}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {DOCUMENT_TYPE_LABELS[doc.type]}
+              {saved && <> · Saved offline ({formatBytes(saved.bytes)})</>}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
+          {doc.status === "ready" && offlineReady && (
+            <OfflineToggle doc={doc} userId={userId} saved={!!saved} compact />
+          )}
           <Badge key={doc.status} variant={status.variant} className="animate-in fade-in zoom-in-95 duration-300">
             {status.label}
           </Badge>
@@ -120,17 +161,20 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
             size="sm"
             variant="ghost"
             disabled={pending}
+            aria-label={`Delete “${doc.title}”`}
             onClick={() => {
               if (confirm(`Delete “${doc.title}”?`)) run(
                   () => deleteDocument(doc.id),
                   () => {
                     onRemoved();
+                    void removeDocOffline(doc.id);
                     toast("Document deleted");
                   },
                 );
             }}
           >
-            Delete
+            <Trash2 className="sm:hidden" />
+            <span className="hidden sm:inline">Delete</span>
           </Button>
         </div>
       </div>
@@ -154,3 +198,4 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
     </li>
   );
 }
+

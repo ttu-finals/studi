@@ -49,12 +49,19 @@ export function ErrorState({ error, retry, what }: { error: unknown; retry: () =
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button onClick={() => retry()} disabled={!online}>
+        <Button onClick={() => retry()} disabled={!online} className={online ? undefined : "hidden"}>
           <RotateCcw /> Try again
         </Button>
-        <Button variant="outline" render={<Link href="/" />} nativeButton={false}>
-          Go home
-        </Button>
+        {online ? (
+          <Button variant="outline" render={<Link href="/" />} nativeButton={false}>
+            Go home
+          </Button>
+        ) : (
+          // A full page load on purpose: the service worker answers it with the offline library.
+          <Button variant="outline" render={<a href="/offline" />} nativeButton={false}>
+            Saved chats &amp; documents
+          </Button>
+        )}
       </div>
       {digest && online && <p className="text-xs text-muted-foreground">Reference: {digest}</p>}
     </div>

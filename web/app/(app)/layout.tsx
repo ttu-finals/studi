@@ -4,6 +4,7 @@ import { Logo } from "@/components/brand/logo";
 import { BottomNav, HeaderLinks } from "@/components/nav/bottom-nav";
 import { InstallButton } from "@/components/pwa/install-button";
 import { SessionWatcher } from "@/components/session-watcher";
+import { OfflineSync } from "@/components/offline/offline-sync";
 import { Toaster } from "@/components/toast";
 import { UserMenu } from "./user-menu";
 
@@ -28,6 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <main className="flex-1 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4">{children}</main>
       <BottomNav />
       <Toaster />
+      <OfflineSync />
       <SessionWatcher />
     </div>
   );
