@@ -19,7 +19,7 @@ export default function LoginPage(props: PageProps<"/login">) {
       <div aria-hidden="true" className="bg-grid absolute inset-0 -z-10" />
       <div
         aria-hidden="true"
-        className="absolute top-[-20%] left-1/2 -z-10 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-brand/10 blur-3xl"
+        className="absolute top-[-20%] left-1/2 -z-10 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-brand/[0.07] blur-3xl"
       />
 
       <header className="mx-auto flex w-full max-w-6xl items-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8">
@@ -28,15 +28,15 @@ export default function LoginPage(props: PageProps<"/login">) {
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-14 px-5 py-10 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-16">
         <section className="flex flex-col items-start">
-          <p className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            <span className="size-1.5 rounded-full bg-brand" />
-            Your study assistant for exam season
+          {/* The pitch deck's motif: a short coral bar over a small uppercase line. */}
+          <span aria-hidden="true" className="h-1 w-10 rounded-full bg-brand" />
+          <p className="mt-3 text-[11px] font-semibold tracking-[0.1em] text-brand-ink uppercase sm:text-xs sm:tracking-[0.18em]">
+            Your notes. Your learning. Your progress.
           </p>
 
-          <h1 className="mt-5 text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
-            Ask your notes.
-            <br />
-            <span className="text-muted-foreground">Get answers you can trust.</span>
+          <h1 className="mt-4 text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
+            <span className="block">Ask your notes.</span>
+            <span className="block text-balance text-muted-foreground">Get answers you can trust.</span>
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
@@ -72,7 +72,7 @@ export default function LoginPage(props: PageProps<"/login">) {
         <ol className="grid gap-3 sm:grid-cols-3">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="flex gap-4 rounded-2xl border bg-background/70 p-5 backdrop-blur">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
                 <Icon className="size-5" />
               </span>
               <div>

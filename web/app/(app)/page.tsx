@@ -42,7 +42,7 @@ async function Home() {
   return (
     <>
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
           {greeting(new Date())}
           {firstName ? `, ${firstName}` : ""}.
         </h1>
@@ -60,11 +60,14 @@ async function Home() {
             type="submit"
             className="group relative flex min-h-36 sm:min-h-44 flex-col justify-between overflow-hidden rounded-3xl bg-foreground p-6 text-left text-background shadow-lg shadow-foreground/10 transition hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
           >
-            <div aria-hidden="true" className="absolute -top-16 -right-16 size-48 rounded-full bg-brand/30 blur-3xl" />
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-background/10">
+            {/* Deck motif: navy circles and a coral glow */}
+            <div aria-hidden="true" className="absolute -top-20 -right-14 size-56 rounded-full bg-navy-2" />
+            <div aria-hidden="true" className="absolute -right-10 -bottom-24 size-40 rounded-full bg-navy" />
+            <div aria-hidden="true" className="absolute -top-10 right-10 size-32 rounded-full bg-brand/25 blur-3xl" />
+            <span className="relative flex size-11 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
               <MessageSquarePlus className="size-5" />
             </span>
-            <span>
+            <span className="relative">
               <span className="flex items-center gap-2 text-lg font-semibold">
                 Ask a question
                 <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
@@ -83,7 +86,7 @@ async function Home() {
           href="/documents"
           className="group flex min-h-36 sm:min-h-44 flex-col justify-between rounded-3xl border bg-card p-6 transition hover:border-foreground/20 hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
         >
-          <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+          <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
             <FileText className="size-5" />
           </span>
           <span>
@@ -97,7 +100,7 @@ async function Home() {
               ) : (
                 <>
                   <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-brand" /> {ready} ready
+                    <span className="size-1.5 rounded-full bg-success" /> {ready} ready
                   </span>
                   {indexing > 0 && (
                     <span className="flex items-center gap-1.5">

@@ -2,7 +2,7 @@ import { FileText } from "lucide-react";
 
 function Cite({ n }: { n: number }) {
   return (
-    <span className="mx-0.5 inline-flex size-[18px] items-center justify-center rounded-md bg-brand-soft align-[1px] text-[11px] font-semibold text-brand">
+    <span className="mx-0.5 inline-flex size-[18px] items-center justify-center rounded-md bg-brand-soft align-[1px] text-[11px] font-semibold text-brand-ink">
       {n}
     </span>
   );
@@ -21,7 +21,7 @@ export function AnswerPreview() {
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">Software Testing Handout</p>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-brand" /> Ready · 42 pages
+              <span className="size-1.5 rounded-full bg-success" /> Ready · 42 pages
             </p>
           </div>
         </div>

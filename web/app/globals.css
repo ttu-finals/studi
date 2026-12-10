@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-outfit);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -41,6 +41,10 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-success: var(--success);
+  --color-navy: var(--navy);
+  --color-navy-2: var(--navy-2);
   --color-canvas: var(--canvas);
   --color-card: var(--card);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -52,83 +56,92 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Brand palette from docs/Studi_Pitch_Deck_v2.pptx: navy ink, coral accent, slate neutrals, teal for "ready". */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #ffffff;
+  --foreground: #0b1220;
+  --card: #ffffff;
+  --card-foreground: #0b1220;
+  --popover: #ffffff;
+  --popover-foreground: #0b1220;
+  --primary: #0b1220;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0b1220;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0b1220;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #ff4d2e;
+  --chart-1: #ff4d2e;
+  --chart-2: #1dbfaf;
+  --chart-3: #1e2f4a;
+  --chart-4: #64748b;
+  --chart-5: #cbd5e1;
   --radius: 0.625rem;
-  /* One accent, used sparingly: citations, highlights, small status dots. */
-  --brand: oklch(0.53 0.13 160);
-  --brand-foreground: oklch(0.99 0 0);
-  --brand-soft: oklch(0.96 0.03 160);
-  /* Warm off-white behind marketing-style pages. */
-  --canvas: oklch(0.985 0.004 85);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Coral: fills, bars, icons, glows (3.3:1 on white, so not for small text). */
+  --brand: #ff4d2e;
+  --brand-foreground: #0b1220;
+  --brand-soft: #ffe8e3;
+  /* Darker coral for small text on white or brand-soft (4.5:1+). */
+  --brand-ink: #c7361b;
+  --success: #1dbfaf;
+  --navy: #152238;
+  --navy-2: #1e2f4a;
+  --canvas: #f8fafc;
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #0b1220;
+  --sidebar-primary: #0b1220;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0b1220;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #ff4d2e;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #0b1220;
+  --foreground: #f8fafc;
+  --card: #152238;
+  --card-foreground: #f8fafc;
+  --popover: #152238;
+  --popover-foreground: #f8fafc;
+  --primary: #f8fafc;
+  --primary-foreground: #0b1220;
+  --secondary: #1e2f4a;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e2f4a;
+  --muted-foreground: #cbd5e1;
+  --accent: #1e2f4a;
+  --accent-foreground: #f8fafc;
   --destructive: oklch(0.704 0.191 22.216);
-  --brand: oklch(0.72 0.13 160);
-  --brand-foreground: oklch(0.15 0 0);
-  --brand-soft: oklch(0.3 0.05 160);
-  --canvas: oklch(0.16 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #ff4d2e;
+  --chart-1: #ff4d2e;
+  --chart-2: #1dbfaf;
+  --chart-3: #cbd5e1;
+  --chart-4: #64748b;
+  --chart-5: #1e2f4a;
+  --brand: #ff4d2e;
+  --brand-foreground: #0b1220;
+  --brand-soft: #3a1d1a;
+  --brand-ink: #ff8a73;
+  --success: #1dbfaf;
+  --navy: #152238;
+  --navy-2: #1e2f4a;
+  --canvas: #0b1220;
+  --sidebar: #152238;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #ff4d2e;
+  --sidebar-primary-foreground: #0b1220;
+  --sidebar-accent: #1e2f4a;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-ring: #ff4d2e;
 }
 
 @layer base {
