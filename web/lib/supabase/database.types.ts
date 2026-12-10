@@ -131,7 +131,31 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "claim_document":
+{ Args: { "p_document_id"?: string,"p_lease_seconds"?: number }; Returns: {
+              "embedding_dims": number,"embedding_model": string,"id": string,"title": string,"user_id": string
+            }[]
+                           },
+"fail_document":
+{ Args: { "p_document_id": string,"p_error": string }; Returns: undefined
+                           },
+"kick_ingestion":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"queue_document":
+{ Args: { "p_dims": number,"p_document_id": string,"p_model": string }; Returns: undefined
+                           },
+"release_document":
+{ Args: { "p_delay_seconds"?: number,"p_document_id": string }; Returns: undefined
+                           },
+"save_chunk_embeddings":
+{ Args: { "p_document_id": string,"p_lease_seconds"?: number,"p_rows": Json }; Returns: {
+              "chunk_count": number,"done": boolean,"embedded_count": number
+            }[]
+                           },
+"write_document_chunks":
+{ Args: { "p_chunks": (string)[],"p_document_id": string,"p_offset": number }; Returns: undefined
+                           }
           }
           Enums: {
             "document_status": "uploading"|"queued"|"processing"|"ready"|"failed","document_type": "pasco"|"handout"|"onepager"|"manual","message_role": "user"|"assistant"
