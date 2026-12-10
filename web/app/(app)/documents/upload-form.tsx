@@ -86,7 +86,7 @@ export function UploadForm() {
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4 rounded-xl border p-4">
+    <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="file">PDF</Label>

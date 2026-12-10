@@ -69,7 +69,7 @@ export function DocumentList({ initial, userId }: { initial: DocumentRow[]; user
           Live progress is paused. Refresh the page to see the latest status.
         </p>
       )}
-    <ul className="flex flex-col divide-y rounded-xl border">
+    <ul className="flex flex-col divide-y rounded-2xl border bg-card">
       {docs.map((doc) => (
         <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
       ))}

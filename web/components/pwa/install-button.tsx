@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type InstallPromptEvent = Event & {
@@ -58,13 +59,15 @@ export function InstallButton() {
       <Button
         variant="outline"
         size="sm"
+        aria-label="Install app"
         onClick={async () => {
           await prompt.prompt();
           await prompt.userChoice;
           setPrompt(null);
         }}
       >
-        Install app
+        <Download />
+        <span className="hidden sm:inline">Install app</span>
       </Button>
     );
   }
@@ -72,8 +75,9 @@ export function InstallButton() {
   if (ios) {
     return (
       <div className="relative">
-        <Button variant="outline" size="sm" aria-expanded={showHint} onClick={() => setShowHint((v) => !v)}>
-          Install app
+        <Button variant="outline" size="sm" aria-label="Install app" aria-expanded={showHint} onClick={() => setShowHint((v) => !v)}>
+          <Download />
+          <span className="hidden sm:inline">Install app</span>
         </Button>
         {showHint && (
           <p

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
  * Smoke test for a running deployment (no sign-in, no Gemini calls). Opt-in:
  *   SMOKE_URL=https://studi.example.com pnpm vitest run tests/smoke.test.ts
  * Supabase values come from the environment (NEXT_PUBLIC_SUPABASE_URL / _PUBLISHABLE_KEY): use the
- * deployment's, e.g. `vercel env pull .env.production.local` and run with `--mode production`.
+ * deployment's, e.g. `set -a; source production-secrets.env; set +a` first. (Not a .env.production.local file:
+ * next build/start would load it and point local builds at production.)
  * Set CRON_SECRET too to check that the ingestion tick accepts it.
  */
 const APP = process.env.SMOKE_URL?.replace(/\/$/, "");

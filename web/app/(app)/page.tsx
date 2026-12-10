@@ -1,16 +1,155 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, FileText, MessageSquarePlus, MessageSquareText } from "lucide-react";
+import { newChat } from "./chat/actions";
+import { createClient } from "@/lib/supabase/server";
+
+/** Ghana is on UTC all year; schools are all in Ghana. */
+function greeting(now: Date) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Accra" }).format(now));
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
 
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-2xl py-10">
-      <h1 className="text-2xl font-semibold">Welcome to Studi</h1>
-      <p className="mt-2 text-muted-foreground">Upload your study documents, then ask questions about them.</p>
-      <div className="mt-6 flex gap-3">
-        <Button render={<Link href="/chat" />}>Ask a question</Button>
-        <Button variant="outline" render={<Link href="/documents" />}>
-          Your documents
-        </Button>
+    <div className="mx-auto flex max-w-4xl flex-col gap-8 py-6 sm:py-10">
+      <Suspense fallback={<HomeSkeleton />}>
+        <Home />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Home() {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub ?? "";
+
+  const [profile, docs, chats] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
+    supabase.from("documents").select("status"),
+    supabase.from("conversations").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(5),
+  ]);
+  const failed = profile.error ?? docs.error ?? chats.error;
+  if (failed) throw new Error(`Loading home failed: ${failed.message}`);
+
+  const documents = docs.data ?? [];
+  const recent = chats.data ?? [];
+  const firstName = profile.data?.display_name?.split(" ")[0];
+  const ready = documents.filter((d) => d.status === "ready").length;
+  const indexing = documents.filter((d) => d.status === "queued" || d.status === "processing" || d.status === "uploading").length;
+
+  return (
+    <>
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {greeting(new Date())}
+          {firstName ? `, ${firstName}` : ""}.
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          {ready === 0 && indexing === 0
+            ? "Start by uploading a past question or handout. Then ask away."
+            : "What do you want to revise today?"}
+        </p>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Ask: the main action */}
+        <form action={newChat} className="contents">
+          <button
+            type="submit"
+            className="group relative flex min-h-36 sm:min-h-44 flex-col justify-between overflow-hidden rounded-3xl bg-foreground p-6 text-left text-background shadow-lg shadow-foreground/10 transition hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
+          >
+            <div aria-hidden="true" className="absolute -top-16 -right-16 size-48 rounded-full bg-brand/30 blur-3xl" />
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-background/10">
+              <MessageSquarePlus className="size-5" />
+            </span>
+            <span>
+              <span className="flex items-center gap-2 text-lg font-semibold">
+                Ask a question
+                <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+              </span>
+              <span className="mt-1 block text-sm text-background/70">
+                {ready > 0
+                  ? `Answers from your ${ready} ${ready === 1 ? "document" : "documents"}, with sources.`
+                  : "Upload a document first so there's something to answer from."}
+              </span>
+            </span>
+          </button>
+        </form>
+
+        {/* Documents */}
+        <Link
+          href="/documents"
+          className="group flex min-h-36 sm:min-h-44 flex-col justify-between rounded-3xl border bg-card p-6 transition hover:border-foreground/20 hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
+        >
+          <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+            <FileText className="size-5" />
+          </span>
+          <span>
+            <span className="flex items-center gap-2 text-lg font-semibold">
+              Your documents
+              <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+            </span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              {ready + indexing === 0 ? (
+                "Upload past questions, handouts and notes."
+              ) : (
+                <>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-brand" /> {ready} ready
+                  </span>
+                  {indexing > 0 && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="size-1.5 animate-pulse rounded-full bg-amber-500" /> {indexing} processing
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          </span>
+        </Link>
+      </div>
+
+      {recent.length > 0 && (
+        <section aria-labelledby="recent">
+          <div className="flex items-baseline justify-between">
+            <h2 id="recent" className="text-sm font-medium text-muted-foreground">
+              Recent chats
+            </h2>
+            <Link href="/chat" className="text-sm text-muted-foreground hover:text-foreground">
+              See all
+            </Link>
+          </div>
+          <ul className="mt-3 divide-y rounded-2xl border bg-card">
+            {recent.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/chat/${c.id}`}
+                  className="flex items-center gap-3 px-4 py-3 text-sm transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60"
+                >
+                  <MessageSquareText className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                  <time dateTime={c.updated_at} className="shrink-0 text-xs text-muted-foreground">
+                    {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Accra" }).format(new Date(c.updated_at))}
+                  </time>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-8">
+      <div className="h-10 w-72 animate-pulse rounded-lg bg-muted" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="h-44 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-44 animate-pulse rounded-3xl bg-muted" />
       </div>
     </div>
   );

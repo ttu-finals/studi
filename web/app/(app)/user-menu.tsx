@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
@@ -29,7 +30,10 @@ export async function UserMenu() {
         </span>
       )}
       <form action={signOut}>
-        <Button variant="outline" size="sm" type="submit">Sign out</Button>
+        <Button variant="outline" size="sm" type="submit" aria-label="Sign out">
+          <LogOut className="sm:hidden" />
+          <span className="hidden sm:inline">Sign out</span>
+        </Button>
       </form>
     </div>
   );
