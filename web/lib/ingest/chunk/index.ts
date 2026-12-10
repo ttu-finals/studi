@@ -3,6 +3,7 @@ import { isBlank, sanitizeForPostgres } from "../dotnet-text";
 import { chunkSentences } from "./onepager";
 import { chunkParagraphs } from "./paragraph";
 import { chunkPasco } from "./pasco";
+import { packParagraphs } from "./pack";
 import { splitLong } from "./split-long";
 
 export type DocumentType = Database["public"]["Enums"]["document_type"];
@@ -15,13 +16,16 @@ export const strategies: Record<DocumentType, (content: string) => string[]> = {
   onepager: chunkSentences,
 };
 
+/** Types chunked by paragraph, whose paragraphs are packed into larger chunks. */
+const PACKED: ReadonlySet<DocumentType> = new Set(["handout", "manual"]);
+
 /**
  * Chunks cleaned text with the strategy for its type, dropping blank chunks (as DocumentProcessor
- * did) and splitting any chunk too long to embed.
+ * did), packing small paragraphs together and splitting any chunk too long to embed.
  */
 export function chunkText(type: DocumentType, cleaned: string): string[] {
-  return strategies[type](cleaned)
+  const chunks = strategies[type](cleaned)
     .filter((c) => !isBlank(c))
-    .map(sanitizeForPostgres)
-    .flatMap((c) => splitLong(c));
+    .map(sanitizeForPostgres);
+  return (PACKED.has(type) ? packParagraphs(chunks) : chunks).flatMap((c) => splitLong(c));
 }

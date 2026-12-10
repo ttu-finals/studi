@@ -71,3 +71,22 @@ describe("splitLong", () => {
     expect(chunks.every((c) => c.length <= MAX_CHUNK_CHARS)).toBe(true);
   });
 });
+
+describe("packParagraphs", () => {
+  it("groups paragraphs up to the target without splitting them", async () => {
+    const { packParagraphs } = await import("@/lib/ingest/chunk/pack");
+    expect(packParagraphs(["Heading", "Body one.", "x".repeat(20), "Tail"], 30)).toEqual([
+      "Heading\n\nBody one.",
+      "x".repeat(20) + "\n\nTail",
+    ]);
+    expect(packParagraphs(["y".repeat(50), "z"], 30)).toEqual(["y".repeat(50), "z"]);
+    expect(packParagraphs([])).toEqual([]);
+  });
+
+  it("is applied to handouts and manuals only", () => {
+    const text = "Heading\n\nFirst paragraph.\n\nSecond paragraph.";
+    expect(chunkText("handout", text)).toEqual(["Heading\n\nFirst paragraph.\n\nSecond paragraph."]);
+    expect(chunkText("manual", text)).toHaveLength(1);
+    expect(chunkText("onepager", text)).toEqual(["Heading  First paragraph.", "Second paragraph."]);
+  });
+});
