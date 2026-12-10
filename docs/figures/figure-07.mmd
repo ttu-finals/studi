@@ -1,0 +1,20 @@
+flowchart TD
+    Start([Start]) --> Enter["Student enters phone number"]
+    Enter --> Norm["Normalise to 233XXXXXXXXX"]
+    Norm --> Valid{"Valid Ghanaian number?"}
+    Valid -->|No| ErrNum["Show: enter a valid number"] --> Enter
+    Valid -->|Yes| Exists{"Number already registered?"}
+    Exists -->|Yes| ErrDup["Show: number already registered, log in instead"] --> EndA([End])
+    Exists -->|No| Send["Send OTP via Hubtel or mock provider"]
+    Send --> Persist["Store OtpSession: requestId, prefix, expiry"]
+    Persist --> Code["Student enters 4-digit code"]
+    Code --> Expired{"Session expired?"}
+    Expired -->|Yes| ErrExp["Show: code expired, resend"] --> Code
+    Expired -->|No| Verify{"Code correct?"}
+    Verify -->|No| ErrCode["Show: incorrect code"] --> Code
+    Verify -->|Yes| Signup["Issue short-lived signup token"]
+    Signup --> Profile["Student enters username and selects school"]
+    Profile --> Create["Create user record"]
+    Create --> Access["Issue access token"]
+    Access --> Home["Navigate to Home"]
+    Home --> EndB([End])

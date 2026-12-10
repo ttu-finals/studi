@@ -1,0 +1,40 @@
+## .NET build output
+bin/
+obj/
+*.user
+
+## Rider / VS
+.idea/
+.vs/
+
+## Local uploads (stored PDFs)
+uploads/
+src/RagApi/uploads/
+
+## Env / secrets
+*.env
+appsettings.*.Local.json
+
+## OS
+.DS_Store
+
+## Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+
+## Node / Next.js
+node_modules/
+.next/
+out/
+.vercel/
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+
+## Supabase local
+supabase/.branches/
+supabase/.temp/

@@ -1,0 +1,61 @@
+erDiagram
+    SCHOOLS ||--o{ USERS : "is attended by"
+    USERS ||--o{ DOCUMENTS : "uploads"
+    USERS ||--o{ CONVERSATIONS : "starts"
+    DOCUMENTS ||--o{ DOCUMENT_CHUNKS : "is split into"
+    CONVERSATIONS ||--o{ MESSAGES : "contains"
+
+    SCHOOLS {
+        uuid id PK
+        text name
+        text short_name
+    }
+    USERS {
+        uuid id PK
+        text phone UK
+        text username
+        uuid school_id FK
+        timestamptz created_at
+        timestamptz last_login_at
+    }
+    OTP_SESSIONS {
+        uuid id PK
+        text phone
+        text request_id
+        text prefix
+        text purpose
+        timestamptz expires_at
+        timestamptz created_at
+    }
+    DOCUMENTS {
+        uuid id PK
+        uuid user_id FK
+        text title
+        text type
+        text original_file_name
+        text storage_path
+        timestamptz uploaded_at
+        timestamptz processed_at
+        text status
+    }
+    DOCUMENT_CHUNKS {
+        uuid id PK
+        uuid document_id
+        text chunk_text
+        vector embedding
+    }
+    CONVERSATIONS {
+        uuid id PK
+        uuid user_id FK
+        text title
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    MESSAGES {
+        uuid id PK
+        uuid conversation_id FK
+        text role
+        text content
+        jsonb sources_json
+        timestamptz created_at
+    }

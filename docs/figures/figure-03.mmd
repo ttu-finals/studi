@@ -1,0 +1,53 @@
+flowchart LR
+    Visitor(("Visitor"))
+    Student(("Student"))
+    Gemini(("Gemini API"))
+    Hubtel(("Hubtel OTP"))
+
+    subgraph system [MRA System]
+        direction LR
+        subgraph access [Access]
+            direction TB
+            UC1["Request signup code"]
+            UC2["Verify signup code"]
+            UC3["Complete profile"]
+            UC4["Request login code"]
+            UC5["Verify login code"]
+            UC6["Browse schools"]
+        end
+        subgraph library [Documents]
+            direction TB
+            UC7["Upload PDF document"]
+            UC8["View document library"]
+            UC9["Check processing status"]
+        end
+        subgraph chat [Chat and account]
+            direction TB
+            UC10["Create chat thread"]
+            UC11["Ask grounded question"]
+            UC12["View answer sources"]
+            UC13["Review past conversations"]
+            UC14["View profile"]
+            UC15["Log out"]
+        end
+    end
+
+    Visitor --> UC1
+    Visitor --> UC2
+    Visitor --> UC4
+    Visitor --> UC5
+    Visitor --> UC6
+    UC2 --> UC3
+    Student --> UC7
+    Student --> UC8
+    Student --> UC9
+    Student --> UC10
+    Student --> UC11
+    Student --> UC12
+    Student --> UC13
+    Student --> UC14
+    Student --> UC15
+    UC1 --> Hubtel
+    UC4 --> Hubtel
+    UC7 --> Gemini
+    UC11 --> Gemini

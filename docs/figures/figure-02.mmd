@@ -1,0 +1,33 @@
+flowchart TB
+    subgraph client [Presentation Tier — Android Client]
+        direction LR
+        UI["Compose Screens"] --> VM["ViewModels"] --> Repo["Repositories"] --> Retro["Retrofit and AuthInterceptor"]
+        Store["DataStore — JWT"] --> Retro
+    end
+
+    subgraph api [Application Tier — ASP.NET Core 8 Web API]
+        direction LR
+        Ctrl["Controllers — Auth, Documents, Conversations, Search, Ask, Schools"] --> Val["FluentValidation validators"]
+        Ctrl --> Svc["Services — Auth, Ingestion, VectorSearch, RagQuery"]
+        Svc --> Queue["BackgroundTaskQueue — Channel of Guid"] --> Worker["DocumentProcessingWorker — BackgroundService"]
+    end
+
+    subgraph data [Data Tier]
+        direction LR
+        PG[("PostgreSQL 16 with pgvector")]
+        Disk[("File system — uploads/documents")]
+    end
+
+    subgraph ext [External Services]
+        direction LR
+        Gem["Google Gemini API"]
+        Hub["Hubtel OTP API"]
+    end
+
+    Retro -->|"HTTPS with Bearer JWT"| Ctrl
+    Svc --> PG
+    Svc --> Disk
+    Worker --> PG
+    Worker --> Gem
+    Svc --> Gem
+    Svc --> Hub
