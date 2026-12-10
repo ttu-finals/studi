@@ -1,14 +1,19 @@
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Source, StudiUIMessage } from "@/lib/rag/types";
 import { createClient } from "@/lib/supabase/server";
+import { PageTransition, Reveal } from "@/components/motion/page-transition";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Chat } from "./chat";
 
 export default function ConversationPage({ params }: PageProps<"/chat/[id]">) {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Loading chat…</p>}>
-      <Conversation params={params} />
-    </Suspense>
+    <PageTransition>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Reveal fallback={<ChatSkeleton />} className="flex min-h-0 flex-1 flex-col">
+          <Conversation params={params} />
+        </Reveal>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -42,4 +47,28 @@ async function Conversation({ params }: Pick<PageProps<"/chat/[id]">, "params">)
   }));
 
   return <Chat id={conversation.id} title={conversation.title} initialMessages={messages} hasDocuments={(readyDocs ?? 0) > 0} />;
+}
+
+/** Header, a question and an answer, and the composer: the shape of a chat. */
+function ChatSkeleton() {
+  return (
+    <>
+      <div className="flex h-12 items-center border-b px-4">
+        <Skeleton className="h-4 w-40" />
+      </div>
+      <div className="flex-1 px-4 py-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-6">
+          <Skeleton className="ml-auto h-9 w-2/3 rounded-2xl sm:w-1/3" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-11/12" />
+            <Skeleton className="h-3.5 w-3/4" />
+          </div>
+        </div>
+      </div>
+      <div className="border-t p-3">
+        <Skeleton className="mx-auto h-14 max-w-3xl" />
+      </div>
+    </>
+  );
 }

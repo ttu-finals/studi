@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { Brain, ChevronRight, FileText, Sparkles, TrendingUp } from "lucide-react";
+import { Brain, ChevronRight, FileText, ListChecks, Sparkles, TrendingUp } from "lucide-react";
 import { cn } from "cn";
 import { createClient } from "@/lib/supabase/server";
+import { EmptyState } from "@/components/empty-state";
+import { PageTransition, Reveal } from "@/components/motion/page-transition";
+import { Button } from "@/components/ui/button";
+import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import { UpgradeButton } from "../account/plan-buttons";
 import { NewQuizForm } from "./new-quiz-form";
 
@@ -14,15 +17,17 @@ export const maxDuration = 60;
 
 export default function QuizzesPage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Revision quizzes</h1>
-        <p className="text-sm text-muted-foreground">Test yourself on your own notes and past questions.</p>
+    <PageTransition>
+      <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
+        <div>
+          <h1 className="text-2xl font-semibold">Revision quizzes</h1>
+          <p className="text-sm text-muted-foreground">Test yourself on your own notes and past questions.</p>
+        </div>
+        <Reveal fallback={<QuizzesSkeleton />}>
+          <QuizzesContent />
+        </Reveal>
       </div>
-      <Suspense fallback={<QuizzesSkeleton />}>
-        <QuizzesContent />
-      </Suspense>
-    </div>
+    </PageTransition>
   );
 }
 
@@ -50,13 +55,14 @@ async function QuizzesContent() {
     : null;
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       {isPremium ? <NewQuizForm documents={docs ?? []} /> : <Upsell />}
 
       {attempts.length > 0 && (
         <Link
           href="/quizzes/progress"
-          className="group flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-foreground/20 sm:p-5"
+          transitionTypes={["nav-forward"]}
+          className="group flex flex-col gap-3 rounded-2xl border bg-card p-4 transition hover:border-foreground/20 active:scale-[0.99] sm:p-5"
         >
           <span className="flex items-center justify-between">
             <span className="flex items-center gap-2 font-semibold">
@@ -77,7 +83,7 @@ async function QuizzesContent() {
       {list.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="font-semibold">Your quizzes</h2>
-          <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
+          <ul className="stagger flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
             {list.map((quiz) => {
               const best = quiz.attempts.reduce<number | null>(
                 (max, a) => Math.max(max ?? 0, Math.round((a.score / a.total) * 100)),
@@ -86,7 +92,11 @@ async function QuizzesContent() {
               const count = Array.isArray(quiz.questions) ? quiz.questions.length : 0;
               return (
                 <li key={quiz.id}>
-                  <Link href={`/quizzes/${quiz.id}`} className="flex items-center gap-3 p-4 hover:bg-muted/50">
+                  <Link
+                    href={`/quizzes/${quiz.id}`}
+                    transitionTypes={["nav-forward"]}
+                    className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/50 active:bg-muted"
+                  >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
                       <Brain className="size-5" />
                     </span>
@@ -122,18 +132,25 @@ async function QuizzesContent() {
       )}
 
       {isPremium && list.length === 0 && (docs ?? []).length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          <FileText className="size-6" />
-          <p>
-            Quizzes are made from your documents.{" "}
-            <Link href="/documents" className="font-medium text-brand-ink underline underline-offset-4">
+        <EmptyState
+          icon={FileText}
+          title="Nothing to quiz you on yet"
+          action={
+            <Button render={<Link href="/documents" />} nativeButton={false}>
               Upload a PDF
-            </Link>{" "}
-            first.
-          </p>
-        </div>
+            </Button>
+          }
+        >
+          Quizzes are written from your documents. Upload one and come back when it&apos;s ready.
+        </EmptyState>
       )}
-    </>
+
+      {isPremium && list.length === 0 && (docs ?? []).length > 0 && (
+        <EmptyState icon={ListChecks} title="No quizzes yet">
+          Pick a document above and Studi will write 10 questions from it in about half a minute.
+        </EmptyState>
+      )}
+    </div>
   );
 }
 
@@ -185,9 +202,12 @@ function Upsell() {
 
 function QuizzesSkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy>
-      <div className="h-40 animate-pulse rounded-2xl border bg-card" />
-      <div className="h-48 animate-pulse rounded-2xl border bg-card" />
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-40 rounded-2xl" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-5 w-32" />
+        <SkeletonList rows={3} />
+      </div>
     </div>
   );
 }

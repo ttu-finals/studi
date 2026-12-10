@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { Check, ChevronRight, Clock, LogOut, Sparkles } from "lucide-react";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
+import { PageTransition, Reveal } from "@/components/motion/page-transition";
+import { SubmitButton } from "@/components/submit-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatMegabytes, PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
@@ -15,12 +16,14 @@ export const metadata: Metadata = { title: "Account" };
 
 export default function AccountPage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
-      <h1 className="text-2xl font-semibold">Account</h1>
-      <Suspense fallback={<AccountSkeleton />}>
-        <AccountDetails />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
+        <h1 className="text-2xl font-semibold">Account</h1>
+        <Reveal fallback={<AccountSkeleton />}>
+          <AccountDetails />
+        </Reveal>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -51,7 +54,7 @@ async function AccountDetails() {
   );
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       {/* Profile */}
       <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
         <div className="flex items-center gap-4">
@@ -104,17 +107,17 @@ async function AccountDetails() {
       </section>
 
       <form action={signOut}>
-        <Button
-          type="submit"
+        <SubmitButton
           variant="outline"
           size="lg"
+          pendingLabel="Signing out…"
           className="h-11 w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           <LogOut />
           Sign out
-        </Button>
+        </SubmitButton>
       </form>
-    </>
+    </div>
   );
 }
 
@@ -232,10 +235,10 @@ function FeatureList({ features, dark = false }: { features: string[]; dark?: bo
 
 function AccountSkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy>
-      <div className="h-44 animate-pulse rounded-2xl border bg-card" />
-      <div className="h-36 animate-pulse rounded-2xl border bg-card" />
-      <div className="h-72 animate-pulse rounded-2xl bg-muted" />
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-44 rounded-2xl" />
+      <Skeleton className="h-36 rounded-2xl" />
+      <Skeleton className="h-72 rounded-2xl" />
     </div>
   );
 }

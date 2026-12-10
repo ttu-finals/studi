@@ -2,11 +2,13 @@
 
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { FileText } from "lucide-react";
+import { toast } from "@/components/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DOCUMENT_TYPE_LABELS, type DocumentStatus, type DocumentType } from "@/lib/ingest/limits";
 import { createClient } from "@/lib/supabase/browser";
+import { cn } from "@/lib/utils";
 import { deleteDocument, startIngestion } from "./actions";
 
 export type DocumentRow = {
@@ -68,7 +70,7 @@ export function DocumentList({ initial, userId, empty }: { initial: DocumentRow[
           Live progress is paused. Refresh the page to see the latest status.
         </p>
       )}
-      <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
+      <ul className="stagger flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
         {docs.map((doc) => (
           <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
         ))}
@@ -94,7 +96,7 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
   }
 
   return (
-    <li className="flex flex-col gap-2 p-4">
+    <li className={cn("flex flex-col gap-2 p-4 transition-opacity", pending && "opacity-60")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -106,7 +108,9 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={status.variant}>{status.label}</Badge>
+          <Badge key={doc.status} variant={status.variant} className="animate-in fade-in zoom-in-95 duration-300">
+            {status.label}
+          </Badge>
           {doc.status === "failed" && (
             <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => startIngestion(doc.id))}>
               Retry
@@ -117,7 +121,13 @@ function DocumentItem({ doc, onRemoved }: { doc: DocumentRow; onRemoved: () => v
             variant="ghost"
             disabled={pending}
             onClick={() => {
-              if (confirm(`Delete “${doc.title}”?`)) run(() => deleteDocument(doc.id), onRemoved);
+              if (confirm(`Delete “${doc.title}”?`)) run(
+                  () => deleteDocument(doc.id),
+                  () => {
+                    onRemoved();
+                    toast("Document deleted");
+                  },
+                );
             }}
           >
             Delete

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 
@@ -41,9 +41,9 @@ export async function UserMenu() {
         )}
       </Link>
       <form action={signOut}>
-        <Button variant="outline" size="sm" type="submit">
+        <SubmitButton variant="outline" size="sm" pendingLabel="Signing out…">
           Sign out
-        </Button>
+        </SubmitButton>
       </form>
     </div>
   );

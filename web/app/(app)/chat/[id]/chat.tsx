@@ -5,12 +5,21 @@ import { DefaultChatTransport } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, FileUp, Pencil, Sparkles, Trash2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { EmptyState } from "@/components/empty-state";
+import { toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import type { Source, StudiUIMessage } from "@/lib/rag/types";
 import { deleteConversation, renameConversation } from "../actions";
+
+/** Starting points for an empty chat: the questions students ask first. */
+const STARTERS = [
+  "Summarise the main topics in my documents",
+  "Give me 5 likely exam questions with answers",
+  "Explain the hardest concept in simple terms",
+];
 
 type Props = { id: string; title: string; initialMessages: StudiUIMessage[]; hasDocuments: boolean };
 
@@ -41,6 +50,8 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
   const router = useRouter();
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
+  // Messages already on the page when it loaded don't animate in; new ones do.
+  const [loadedIds] = useState(() => new Set(initialMessages.map((m) => m.id)));
 
   const { messages, sendMessage, status, error, regenerate, stop, clearError } = useChat<StudiUIMessage>({
     id,
@@ -68,13 +79,16 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, status]);
 
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const text = input.trim();
+  function ask(text: string) {
     if (!text || busy) return;
     clearError();
     void sendMessage({ text });
     setInput("");
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    ask(input.trim());
   }
 
   return (
@@ -83,27 +97,59 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
 
       <div className="flex-1 overflow-y-auto px-4 py-6">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
-          {messages.length === 0 && (
-            <div className="text-sm text-muted-foreground">
-              {hasDocuments ? (
-                <p>Ask a question about your documents. Answers cite the passages they come from.</p>
-              ) : (
-                <p>
-                  You don&apos;t have any processed documents yet.{" "}
-                  <Link href="/documents" className="underline underline-offset-4">
+          {messages.length === 0 &&
+            (hasDocuments ? (
+              <div className="flex flex-col items-center gap-5 py-6 text-center sm:py-12">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
+                  <Sparkles className="size-6" />
+                </span>
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">What do you want to revise?</p>
+                  <p className="text-sm text-muted-foreground">Answers come from your documents and cite the passages they use.</p>
+                </div>
+                <div className="stagger flex w-full max-w-md flex-col gap-2">
+                  {STARTERS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => ask(q)}
+                      className="rounded-xl border bg-card px-4 py-3 text-left text-sm transition hover:border-foreground/20 hover:bg-muted/60 active:scale-[0.98]"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                icon={FileUp}
+                title="Nothing to answer from yet"
+                action={
+                  <Button render={<Link href="/documents" />} nativeButton={false}>
                     Upload a PDF
-                  </Link>{" "}
-                  first so there&apos;s something to answer from.
-                </p>
-              )}
-            </div>
-          )}
+                  </Button>
+                }
+              >
+                Upload a past question, handout or notes. Once it&apos;s processed, ask away.
+              </EmptyState>
+            ))}
 
           {messages.map((m) => (
-            <MessageView key={m.id} message={m} />
+            <div key={m.id} className={loadedIds.has(m.id) ? undefined : "animate-in fade-in slide-in-from-bottom-2 duration-300"}>
+              <MessageView message={m} />
+            </div>
           ))}
 
-          {status === "submitted" && <p className="text-sm text-muted-foreground">Searching your documents…</p>}
+          {status === "submitted" && (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground animate-in fade-in">
+              <span aria-hidden className="typing-dots flex items-center gap-1">
+                <span />
+                <span />
+                <span />
+              </span>
+              Searching your documents…
+            </p>
+          )}
 
           {error && (
             <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 p-3 text-sm">
@@ -215,6 +261,7 @@ function ChatHeader({ id, title }: { id: string; title: string }) {
       if (!result.ok) return setError(result.error);
       setError(null);
       setEditing(false);
+      toast("Chat renamed");
       router.refresh();
     });
   }
@@ -247,6 +294,7 @@ function ChatHeader({ id, title }: { id: string; title: string }) {
           <div className="flex min-w-0 items-center gap-1">
             <Link
               href="/chat"
+              transitionTypes={["nav-back"]}
               aria-label="All chats"
               className="-ml-2 flex shrink-0 items-center rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
             >
@@ -273,7 +321,8 @@ function ChatHeader({ id, title }: { id: string; title: string }) {
               aria-label="Delete chat"
               disabled={pending}
               onClick={() => {
-                if (confirm("Delete this chat?")) startTransition(() => deleteConversation(id));
+                if (!confirm("Delete this chat?")) return;
+                startTransition(() => deleteConversation(id));
               }}
             >
               <Trash2 className="sm:hidden" />

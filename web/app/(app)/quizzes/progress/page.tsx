@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Brain, Sparkles } from "lucide-react";
 import type { QuizQuestion } from "@/lib/quiz/generate";
 import { computeInsights, MASTERY_LABEL, type QuizWithAttempts } from "@/lib/quiz/insights";
 import { createClient } from "@/lib/supabase/server";
+import { EmptyState } from "@/components/empty-state";
+import { PageTransition, Reveal } from "@/components/motion/page-transition";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { UpgradeButton } from "../../account/plan-buttons";
 import { ScoreChart } from "./score-chart";
 
@@ -13,20 +16,26 @@ export const metadata: Metadata = { title: "Progress" };
 
 export default function ProgressPage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
-      <div className="flex flex-col gap-2">
-        <Link href="/quizzes" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Quizzes
-        </Link>
-        <div>
-          <h1 className="text-2xl font-semibold">Your progress</h1>
-          <p className="text-sm text-muted-foreground">How your revision is going, from your quiz results.</p>
+    <PageTransition>
+      <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
+        <div className="flex flex-col gap-2">
+          <Link
+            href="/quizzes"
+            transitionTypes={["nav-back"]}
+            className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" /> Quizzes
+          </Link>
+          <div>
+            <h1 className="text-2xl font-semibold">Your progress</h1>
+            <p className="text-sm text-muted-foreground">How your revision is going, from your quiz results.</p>
+          </div>
         </div>
+        <Reveal fallback={<ProgressSkeleton />}>
+          <Progress />
+        </Reveal>
       </div>
-      <Suspense fallback={<Skeleton />}>
-        <Progress />
-      </Suspense>
-    </div>
+    </PageTransition>
   );
 }
 
@@ -59,26 +68,25 @@ async function Progress() {
 
   if (insights.attempts === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card px-6 py-12 text-center">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
-          <Brain className="size-7" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <p className="font-semibold">No results yet</p>
-          <p className="max-w-xs text-sm text-muted-foreground">Take a quiz and your scores, strengths and weak spots show up here.</p>
-        </div>
-        <Link href="/quizzes" className="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">
-          Go to quizzes
-        </Link>
-      </div>
+      <EmptyState
+        icon={Brain}
+        title="No results yet"
+        action={
+          <Button render={<Link href="/quizzes" transitionTypes={["nav-back"]} />} nativeButton={false}>
+            Go to quizzes
+          </Button>
+        }
+      >
+        Take a quiz and your scores, strengths and weak spots show up here.
+      </EmptyState>
     );
   }
 
   const next = insights.documents[0];
 
   return (
-    <>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="flex flex-col gap-5">
+      <section className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="Avg. score" value={insights.averageScore === null ? "–" : `${insights.averageScore}%`} trend={insights.trend} />
         <Tile label="Quizzes taken" value={String(insights.attempts)} />
         <Tile label="Study days this week" value={`${insights.studyDaysThisWeek} / 7`} />
@@ -88,7 +96,7 @@ async function Progress() {
       {next && next.level !== "strong" && (
         <Link
           href={`/quizzes/${next.practiceQuizId}`}
-          className="flex items-center gap-3 rounded-2xl bg-navy p-4 text-white hover:bg-navy-2"
+          className="flex items-center gap-3 rounded-2xl bg-navy p-4 text-white transition hover:bg-navy-2 active:scale-[0.99]"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground">
             <Sparkles className="size-5" />
@@ -134,7 +142,7 @@ async function Progress() {
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
-                <div className="h-full rounded-full bg-series" style={{ width: `${Math.max(d.mastery, 2)}%` }} />
+                <div className="grow-x h-full rounded-full bg-series" style={{ width: `${Math.max(d.mastery, 2)}%` }} />
               </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
@@ -155,7 +163,7 @@ async function Progress() {
             <h2 className="font-semibold">Revise these</h2>
             <p className="text-xs text-muted-foreground">Questions you got wrong last time, most-missed first.</p>
           </div>
-          <ul className="flex flex-col gap-2">
+          <ul className="stagger flex flex-col gap-2">
             {insights.revise.map((r, i) => (
               <li key={i} className="flex flex-col gap-1.5 rounded-2xl border bg-card p-4 text-sm">
                 <p className="font-medium">{r.question}</p>
@@ -175,7 +183,7 @@ async function Progress() {
           </ul>
         </section>
       )}
-    </>
+    </div>
   );
 }
 
@@ -221,15 +229,16 @@ function Upsell() {
   );
 }
 
-function Skeleton() {
+function ProgressSkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy>
+    <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-2xl border bg-card" />
+          <Skeleton key={i} className="h-20 rounded-2xl" />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-2xl border bg-card" />
+      <Skeleton className="h-64 rounded-2xl" />
+      <Skeleton className="h-40 rounded-2xl" />
     </div>
   );
 }

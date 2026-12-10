@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Combobox } from "@base-ui/react/combobox";
-import { Check, ChevronsUpDown, Search, X } from "lucide-react";
+import { Check, ChevronsUpDown, Search, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveSchool, type SaveSchoolState } from "./actions";
 
@@ -112,7 +112,13 @@ export function SchoolForm({ schools, current }: { schools: School[]; current: s
         </p>
       )}
       <Button type="submit" size="lg" disabled={pending || !value}>
-        {pending ? "Saving…" : "Continue"}
+        {pending ? (
+          <>
+            <Loader2 className="animate-spin" /> Saving…
+          </>
+        ) : (
+          "Continue"
+        )}
       </Button>
     </form>
   );

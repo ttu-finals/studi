@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { MessageSquare, Search } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
 
 export type ConversationSummary = { id: string; title: string; updatedAt: string; preview: string | null };
@@ -50,7 +51,13 @@ export function ConversationLinks({
   }, [conversations, query, now]);
 
   if (conversations.length === 0) {
-    return variant === "page" ? null : <p className="px-2 text-sm text-muted-foreground">No chats yet.</p>;
+    return variant === "page" ? (
+      <EmptyState icon={MessageSquare} title="No chats yet">
+        Tap New chat and ask anything about your documents.
+      </EmptyState>
+    ) : (
+      <p className="px-2 text-sm text-muted-foreground">No chats yet.</p>
+    );
   }
 
   const page = variant === "page";
@@ -78,7 +85,7 @@ export function ConversationLinks({
         {groups.map(([group, items]) => (
           <section key={group} className="flex flex-col gap-1">
             <h3 className="px-2 text-xs font-medium text-muted-foreground">{group}</h3>
-            <ul className={cn("flex flex-col", page && "divide-y overflow-hidden rounded-2xl border bg-card")}>
+            <ul className={cn("flex flex-col", page && "stagger divide-y overflow-hidden rounded-2xl border bg-card")}>
               {items.map((c) => {
                 const active = c.id === id;
                 return (
@@ -86,8 +93,9 @@ export function ConversationLinks({
                     <Link
                       href={`/chat/${c.id}`}
                       aria-current={active ? "page" : undefined}
+                      transitionTypes={page ? ["nav-forward"] : undefined}
                       className={cn(
-                        "flex items-start gap-3 transition-colors hover:bg-muted/60",
+                        "flex items-start gap-3 transition-colors hover:bg-muted/60 active:bg-muted",
                         page ? "p-4" : "rounded-lg px-2 py-2",
                         active && "bg-muted",
                       )}

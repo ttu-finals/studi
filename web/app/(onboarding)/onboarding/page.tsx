@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/brand/logo";
+import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { SchoolForm } from "./school-form";
 
@@ -16,7 +17,14 @@ export default function OnboardingPage() {
           <CardDescription>Which school do you attend? Start typing to find it.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Suspense fallback={<p className="text-sm text-muted-foreground">Loading schools…</p>}>
+          <Suspense
+            fallback={
+              <div aria-busy className="flex flex-col gap-4">
+                <Skeleton className="h-11 rounded-xl" />
+                <Skeleton className="h-10 rounded-lg" />
+              </div>
+            }
+          >
             <SchoolPicker />
           </Suspense>
         </CardContent>

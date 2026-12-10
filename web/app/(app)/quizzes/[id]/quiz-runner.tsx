@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeft, Check, Quote, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Quote, RotateCcw, Trash2, X } from "lucide-react";
 import { cn } from "cn";
+import { toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import type { QuizQuestion } from "@/lib/quiz/generate";
 import { deleteQuiz, submitAttempt } from "../actions";
@@ -61,7 +62,7 @@ export function QuizRunner({ id, title, questions }: Props) {
     const percent = Math.round((result.score / result.total) * 100);
     const missed = questions.map((q, i) => ({ q, i })).filter(({ q, i }) => answers[i] !== q.answer);
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
         <section className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-6 text-center">
           <ScoreRing percent={percent} />
           <div>
@@ -76,7 +77,7 @@ export function QuizRunner({ id, title, questions }: Props) {
             <Button size="lg" className="h-11 rounded-xl px-5" onClick={restart}>
               <RotateCcw /> Retake quiz
             </Button>
-            <Button size="lg" variant="outline" className="h-11 rounded-xl px-5" render={<Link href="/quizzes" />} nativeButton={false}>
+            <Button size="lg" variant="outline" className="h-11 rounded-xl px-5" render={<Link href="/quizzes" transitionTypes={["nav-back"]} />} nativeButton={false}>
               All quizzes
             </Button>
           </div>
@@ -108,7 +109,11 @@ export function QuizRunner({ id, title, questions }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/quizzes" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          href="/quizzes"
+          transitionTypes={["nav-back"]}
+          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> Quizzes
         </Link>
         <button
@@ -118,7 +123,10 @@ export function QuizRunner({ id, title, questions }: Props) {
             if (!confirm("Delete this quiz and its scores?")) return;
             start(async () => {
               const r = await deleteQuiz(id);
-              if (r.ok) router.push("/quizzes");
+              if (r.ok) {
+                toast("Quiz deleted");
+                router.push("/quizzes");
+              }
               else setError(r.error);
             });
           }}
@@ -150,7 +158,10 @@ export function QuizRunner({ id, title, questions }: Props) {
         </div>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5">
+      <section
+        key={index}
+        className="flex flex-col gap-4 rounded-2xl border bg-card p-4 animate-in fade-in slide-in-from-right-4 duration-300 sm:p-5"
+      >
         <p className="text-base leading-relaxed font-medium sm:text-lg">{question.question}</p>
         <ul className="flex flex-col gap-2">
           {question.options.map((option, i) => {
@@ -164,8 +175,8 @@ export function QuizRunner({ id, title, questions }: Props) {
                   disabled={answered}
                   aria-pressed={isChosen}
                   className={cn(
-                    "flex w-full items-start gap-3 rounded-xl border p-3 text-left text-sm transition-colors",
-                    !answered && "hover:border-foreground/30 hover:bg-muted/50",
+                    "flex w-full items-start gap-3 rounded-xl border p-3 text-left text-sm transition",
+                    !answered && "hover:border-foreground/30 hover:bg-muted/50 active:scale-[0.99]",
                     answered && isRight && "border-success bg-success/10",
                     answered && isChosen && !isRight && "border-destructive bg-destructive/10",
                     answered && !isRight && !isChosen && "opacity-60",
@@ -188,7 +199,11 @@ export function QuizRunner({ id, title, questions }: Props) {
         </ul>
 
         {answered && (
-          <div ref={feedbackRef} aria-live="polite" className="flex scroll-mb-40 flex-col gap-3 rounded-xl bg-muted/60 p-4 text-sm">
+          <div
+            ref={feedbackRef}
+            aria-live="polite"
+            className="flex scroll-mb-40 flex-col gap-3 rounded-xl bg-muted/60 p-4 text-sm animate-in fade-in slide-in-from-bottom-2 duration-300"
+          >
             <p className={cn("font-semibold", chosen === question.answer ? "text-teal-700 dark:text-success" : "text-destructive")}>
               {chosen === question.answer ? "Correct!" : "Not quite."}
             </p>
@@ -221,7 +236,11 @@ export function QuizRunner({ id, title, questions }: Props) {
           disabled={!answered || pending}
           onClick={next}
         >
-          {pending ? "Saving…" : !answered ? "Choose an answer" : last ? "See results" : "Next question"}
+          {pending ? (
+            <>
+              <Loader2 className="animate-spin" /> Saving…
+            </>
+          ) : !answered ? "Choose an answer" : last ? "See results" : "Next question"}
         </Button>
       </div>
     </div>
@@ -231,6 +250,12 @@ export function QuizRunner({ id, title, questions }: Props) {
 function ScoreRing({ percent }: { percent: number }) {
   const r = 42;
   const c = 2 * Math.PI * r;
+  // Starts empty and fills to the score once it's on screen.
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(percent));
+    return () => cancelAnimationFrame(frame);
+  }, [percent]);
   return (
     <div className="relative size-28">
       <svg viewBox="0 0 100 100" className="size-full -rotate-90">
@@ -243,8 +268,11 @@ function ScoreRing({ percent }: { percent: number }) {
           strokeWidth="9"
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - percent / 100)}
-          className={percent >= 50 ? "stroke-success" : "stroke-brand"}
+          strokeDashoffset={c * (1 - shown / 100)}
+          className={cn(
+            "transition-[stroke-dashoffset] duration-1000 ease-[var(--ease-out)]",
+            percent >= 50 ? "stroke-success" : "stroke-brand",
+          )}
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-2xl font-semibold tabular-nums">{percent}%</span>

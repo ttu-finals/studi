@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { FileText } from "lucide-react";
 import { formatMegabytes, PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
+import { EmptyState } from "@/components/empty-state";
+import { PageTransition, Reveal } from "@/components/motion/page-transition";
+import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import { DocumentList } from "./document-list";
 import { UploadDialog } from "./upload-dialog";
 
@@ -12,11 +14,13 @@ export const maxDuration = 300;
 
 export default function DocumentsPage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 py-2 sm:py-6">
-      <Suspense fallback={<LibrarySkeleton />}>
-        <Library />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto max-w-3xl py-2 sm:py-6">
+        <Reveal fallback={<LibrarySkeleton />}>
+          <Library />
+        </Reveal>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -51,7 +55,7 @@ async function Library() {
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold">Documents</h1>
@@ -75,35 +79,30 @@ async function Library() {
         initial={docs}
         userId={userId}
         empty={
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card px-6 py-12 text-center">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
-              <FileText className="size-7" />
-            </span>
-            <div className="flex flex-col gap-1">
-              <p className="font-semibold">Your library is empty</p>
-              <p className="max-w-xs text-sm text-muted-foreground">
-                Add past questions, handouts or notes. Studi reads them so you can ask questions and make quizzes.
-              </p>
-            </div>
-            <UploadDialog {...dialogProps} variant="empty" />
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="Your library is empty"
+            action={<UploadDialog {...dialogProps} variant="empty" />}
+          >
+            Add past questions, handouts or notes. Studi reads them so you can ask questions and make quizzes.
+          </EmptyState>
         }
       />
-    </>
+    </div>
   );
 }
 
 function LibrarySkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy>
+    <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold">Documents</h1>
-          <div className="h-4 w-48 animate-pulse rounded bg-muted" />
+          <Skeleton className="h-4 w-48" />
         </div>
-        <div className="h-10 w-28 animate-pulse rounded-xl bg-muted" />
+        <Skeleton className="h-10 w-28 rounded-xl" />
       </div>
-      <div className="h-56 animate-pulse rounded-2xl border bg-card" />
+      <SkeletonList rows={3} />
     </div>
   );
 }

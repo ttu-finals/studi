@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Plus, Sparkles, X } from "lucide-react";
 import { cn } from "cn";
+import { toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import type { PlanTier } from "@/lib/plans";
 import { UploadForm } from "./upload-form";
@@ -83,7 +84,10 @@ export function UploadDialog({ plan, maxPdfBytes, maxDocuments, documentsUsed, v
               )}
             </div>
           ) : (
-            <UploadForm plan={plan} maxPdfBytes={maxPdfBytes} onBusyChange={setBusy} onDone={() => setOpen(false)} />
+            <UploadForm plan={plan} maxPdfBytes={maxPdfBytes} onBusyChange={setBusy} onDone={() => {
+                setOpen(false);
+                toast("Uploaded. Studi is reading it now.");
+              }} />
           )}
         </Dialog.Popup>
       </Dialog.Portal>

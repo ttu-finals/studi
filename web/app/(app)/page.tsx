@@ -1,8 +1,10 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText, MessageSquarePlus, MessageSquareText } from "lucide-react";
 import { newChat } from "./chat/actions";
 import { createClient } from "@/lib/supabase/server";
+import { PageTransition, Reveal } from "@/components/motion/page-transition";
+import { PendingIcon } from "@/components/pending-icon";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Ghana is on UTC all year; schools are all in Ghana. */
 function greeting(now: Date) {
@@ -12,11 +14,13 @@ function greeting(now: Date) {
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 py-6 sm:py-10">
-      <Suspense fallback={<HomeSkeleton />}>
-        <Home />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto max-w-4xl py-6 sm:py-10">
+        <Reveal fallback={<HomeSkeleton />}>
+          <Home />
+        </Reveal>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -40,7 +44,7 @@ async function Home() {
   const indexing = documents.filter((d) => d.status === "queued" || d.status === "processing" || d.status === "uploading").length;
 
   return (
-    <>
+    <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
           {greeting(new Date())}
@@ -58,14 +62,16 @@ async function Home() {
         <form action={newChat} className="contents">
           <button
             type="submit"
-            className="group relative flex min-h-36 sm:min-h-44 flex-col justify-between overflow-hidden rounded-3xl bg-foreground p-6 text-left text-background shadow-lg shadow-foreground/10 transition hover:bg-foreground/90 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
+            className="group relative flex min-h-36 sm:min-h-44 flex-col justify-between overflow-hidden rounded-3xl bg-foreground p-6 text-left text-background shadow-lg shadow-foreground/10 transition hover:bg-foreground/90 active:scale-[0.98] focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
           >
             {/* Deck motif: navy circles and a coral glow */}
             <div aria-hidden="true" className="absolute -top-20 -right-14 size-56 rounded-full bg-navy-2" />
             <div aria-hidden="true" className="absolute -right-10 -bottom-24 size-40 rounded-full bg-navy" />
             <div aria-hidden="true" className="absolute -top-10 right-10 size-32 rounded-full bg-brand/25 blur-3xl" />
             <span className="relative flex size-11 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
-              <MessageSquarePlus className="size-5" />
+              <PendingIcon className="size-5">
+                <MessageSquarePlus className="size-5" />
+              </PendingIcon>
             </span>
             <span className="relative">
               <span className="flex items-center gap-2 text-lg font-semibold">
@@ -84,7 +90,7 @@ async function Home() {
         {/* Documents */}
         <Link
           href="/documents"
-          className="group flex min-h-36 sm:min-h-44 flex-col justify-between rounded-3xl border bg-card p-6 transition hover:border-foreground/20 hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
+          className="group flex min-h-36 sm:min-h-44 flex-col justify-between rounded-3xl border bg-card p-6 transition hover:border-foreground/20 hover:shadow-md active:scale-[0.98] focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none"
         >
           <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
             <FileText className="size-5" />
@@ -124,11 +130,12 @@ async function Home() {
               See all
             </Link>
           </div>
-          <ul className="mt-3 divide-y rounded-2xl border bg-card">
+          <ul className="stagger mt-3 divide-y rounded-2xl border bg-card">
             {recent.map((c) => (
               <li key={c.id}>
                 <Link
                   href={`/chat/${c.id}`}
+                  transitionTypes={["nav-forward"]}
                   className="flex items-center gap-3 px-4 py-3 text-sm transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60"
                 >
                   <MessageSquareText className="size-4 shrink-0 text-muted-foreground" />
@@ -142,17 +149,20 @@ async function Home() {
           </ul>
         </section>
       )}
-    </>
+    </div>
   );
 }
 
 function HomeSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-8">
-      <div className="h-10 w-72 animate-pulse rounded-lg bg-muted" />
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-10 w-72 max-w-full" />
+        <Skeleton className="h-4 w-56" />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="h-44 animate-pulse rounded-3xl bg-muted" />
-        <div className="h-44 animate-pulse rounded-3xl bg-muted" />
+        <Skeleton className="h-36 rounded-3xl sm:h-44" />
+        <Skeleton className="h-36 rounded-3xl sm:h-44" />
       </div>
     </div>
   );

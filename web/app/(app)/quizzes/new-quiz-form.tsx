@@ -50,7 +50,7 @@ export function NewQuizForm({ documents }: { documents: { id: string; title: str
         </select>
       </div>
       {pending && (
-        <p aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground animate-in fade-in">
           <Loader2 className="size-4 animate-spin" /> Reading your notes and writing 10 questions. This takes about 20
           seconds…
         </p>
@@ -66,7 +66,13 @@ export function NewQuizForm({ documents }: { documents: { id: string; title: str
         </p>
       )}
       <Button type="submit" size="lg" disabled={pending || !documentId} className="h-11 rounded-xl sm:self-start sm:px-5">
-        {pending ? "Writing quiz…" : "Create quiz"}
+        {pending ? (
+          <>
+            <Loader2 className="animate-spin" /> Writing quiz…
+          </>
+        ) : (
+          "Create quiz"
+        )}
       </Button>
     </form>
   );
