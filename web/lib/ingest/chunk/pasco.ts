@@ -11,11 +11,18 @@ import { NET_WS, isBlank, netTrim, netTrimEnd, normalizeNewlines } from "../dotn
 const S = `[${NET_WS}]`;
 // "A. text", "A) text", "(A) text" — letters A–H. ([^\n] mirrors .NET "." which only excludes \n.)
 const OPTION_LINE = new RegExp(`^${S}*\\(?(?<letter>[A-Ha-h])[.)]${S}*(?<text>[^\\n]*)$`, "u");
-// "Answer: V = IR", "Ans - B", "Correct Answer: C"
-const ANSWER_LINE = new RegExp(`^${S}*(correct${S}+)?ans(wer)?${S}*[:.\\-]?${S}*(?<value>[^\\n]*)$`, "iu");
+// "Answer: V = IR", "Ans - B", "Correct Answer: C", "Answer B".
+// Deviation from .NET: a separator (or a lone option letter) is required, so lines such as
+// "Answering machines…" or "Answer the following questions" no longer end a question block.
+const ANSWER_LINE = new RegExp(
+  `^${S}*(correct${S}+)?ans(wer)?(?:${S}*[:.\\-]${S}*(?<value>[^\\n]*)|${S}+(?<letter>[A-Ha-h])[.)]?${S}*)$`,
+  "iu",
+);
 // Leading "Question:", "Q.", "Q1)", "12." markers on a stem line.
+// Deviation from .NET: "q"/"question" must be a whole marker, so "Quantum…" keeps its "Q"
+// and "Questionnaires…" is left intact.
 const QUESTION_PREFIX = new RegExp(
-  `^${S}*(question|q)${S}*\\p{Nd}*${S}*[:.)]?${S}*|^${S}*\\p{Nd}+${S}*[:.)]${S}*`,
+  `^${S}*(?:question(?!\\p{L})|q(?=${S}*[\\p{Nd}:.)]))${S}*\\p{Nd}*${S}*[:.)]?${S}*|^${S}*\\p{Nd}+${S}*[:.)]${S}*`,
   "iu",
 );
 
@@ -52,7 +59,8 @@ function buildChunk(block: string[]): string | null {
   for (const line of block) {
     const answerMatch = ANSWER_LINE.exec(line);
     if (answerMatch) {
-      answer = netTrim(answerMatch.groups!.value);
+      const { value, letter } = answerMatch.groups!;
+      answer = letter ? letter.toUpperCase() : netTrim(value ?? "");
       continue;
     }
 

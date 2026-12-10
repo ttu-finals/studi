@@ -10,6 +10,8 @@ import { isBlank, sanitizeForPostgres } from "@/lib/ingest/dotnet-text";
  * strategies (tools/GoldenDump). The TypeScript port must match them exactly.
  *  - synthetic/: hand-written edge cases (committed)
  *  - private/:   real PDFs' extracted text (gitignored; skipped when absent)
+ * Where the port deliberately fixes a .NET bug, a reviewed chunks.<type>.expected.json
+ * overrides the .NET output (see the "Deviation" comments in lib/ingest/chunk/pasco.ts).
  */
 const ROOT = path.join(__dirname, "golden");
 const TYPES: DocumentType[] = ["pasco", "handout", "onepager", "manual"];
@@ -35,7 +37,9 @@ describe.each(all)("golden %s", (dir) => {
   });
 
   it.each(TYPES)("chunks %s like the .NET strategy", (type) => {
-    const expected = JSON.parse(readFileSync(path.join(dir, `chunks.${type}.json`), "utf8"));
+    const override = path.join(dir, `chunks.${type}.expected.json`);
+    const file = existsSync(override) ? override : path.join(dir, `chunks.${type}.json`);
+    const expected = JSON.parse(readFileSync(file, "utf8"));
     // Chunk the .NET cleaned text so a cleaner mismatch doesn't mask chunker results.
     const actual = strategies[type](expectedClean).filter((c) => !isBlank(c)).map(sanitizeForPostgres);
     expect(actual).toEqual(expected);
