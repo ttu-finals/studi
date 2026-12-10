@@ -42,6 +42,12 @@ Locally the URL is `http://host.docker.internal:3000/api/ingest/tick` (the datab
 Golden tests (`tests/golden/`) check the TypeScript cleaner/chunkers against the original .NET code (`../tools/GoldenDump`). Real-PDF fixtures go in `tests/golden/private/` (gitignored); create one with
 `dotnet run --project ../tools/GoldenDump -- pdf <file.pdf> tests/golden/private/<name>`.
 
+## Chat
+
+`POST /api/chat` (signed-in, streamed): the question and the previous user question are embedded (`RETRIEVAL_QUERY`) and matched against the user's own chunks with `match_chunks` (HNSW, cosine, runs under RLS so only the caller's documents are searched). The top 8 passages go to Gemini (`GEMINI_CHAT_MODEL`, default `gemini-3.5-flash`) with the last 6 messages; the answer streams back with numbered sources and is saved with them. Each user gets 20 questions per 10 minutes (`consume_chat_quota`); over that the route returns 429 with `Retry-After`.
+
+Live end-to-end test (uses Gemini quota): `pnpm build && pnpm start`, then `RUN_GEMINI_LIVE=1 pnpm vitest run tests/chat.live.test.ts` (set `APP_URL` if the app is not on port 3000).
+
 ## Hosted (Supabase + Vercel)
 
 - Supabase dashboard → Authentication → Sign In / Providers → Google: paste client id and secret; disable Email.

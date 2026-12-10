@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "conversations": {
+            "chat_requests": {
+                  Row: {
+                    "created_at": string,"id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"conversations": {
                   Row: {
                     "created_at": string,"id": string,"title": string,"title_is_auto": boolean,"updated_at": string,"user_id": string
                   }
@@ -136,11 +150,21 @@ isOneToOne: false
               "embedding_dims": number,"embedding_model": string,"id": string,"title": string,"user_id": string
             }[]
                            },
+"consume_chat_quota":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "allowed": boolean,"retry_after_seconds": number
+            }[]
+                           },
 "fail_document":
 { Args: { "p_document_id": string,"p_error": string }; Returns: undefined
                            },
 "kick_ingestion":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"match_chunks":
+{ Args: { "document_ids"?: (string)[],"match_count"?: number,"query_embedding": unknown }; Returns: {
+              "chunk_index": number,"content": string,"document_id": string,"id": number,"similarity": number,"title": string
+            }[]
                            },
 "queue_document":
 { Args: { "p_dims": number,"p_document_id": string,"p_model": string }; Returns: undefined

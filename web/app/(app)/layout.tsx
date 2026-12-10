@@ -10,6 +10,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold">
             Studi
           </Link>
+          <Link href="/chat" className="text-sm text-muted-foreground hover:text-foreground">
+            Chat
+          </Link>
           <Link href="/documents" className="text-sm text-muted-foreground hover:text-foreground">
             Documents
           </Link>

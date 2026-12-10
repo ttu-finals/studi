@@ -1,0 +1,40 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function newChat() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("conversations").insert({}).select("id").single();
+  if (error) {
+    console.error("newChat failed:", error.message);
+    throw new Error("Couldn't start a new chat.");
+  }
+  redirect(`/chat/${data.id}`);
+}
+
+/** A user-chosen title stops auto-titling from replacing it. */
+export async function renameConversation(id: string, title: string) {
+  const clean = title.replace(/\s+/g, " ").trim();
+  if (!UUID.test(id) || clean.length < 1 || clean.length > 200) return { ok: false as const, error: "Titles can be 1–200 characters." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("conversations")
+    .update({ title: clean, title_is_auto: false })
+    .eq("id", id)
+    .select("id");
+  if (error || !data?.length) return { ok: false as const, error: "Couldn't rename the chat." };
+  revalidatePath("/chat", "layout");
+  return { ok: true as const };
+}
+
+export async function deleteConversation(id: string) {
+  if (!UUID.test(id)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("conversations").delete().eq("id", id);
+  if (error) console.error("deleteConversation failed:", error.message);
+  redirect("/chat");
+}
