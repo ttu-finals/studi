@@ -1,6 +1,6 @@
 # RagApi → PWA: Architecture and Migration Plan
 
-Status: Phases 0 (code), 1–4 done (2026-12-10) — app lives in `web/` on the `pwa` branch. Next: Phase 5.
+Status: Phases 0 (code), 1–4 done; Phase 5 in progress (2026-12-10): Supabase production project created and migrated, old code removed (tag `legacy-dotnet-android`). Waiting on: Google OAuth client, Vercel project, then the smoke test — app lives in `web/` on the `pwa` branch.
 
 ## 0. Decisions
 

@@ -62,6 +62,8 @@ Lighthouse no longer has a PWA category (removed in Lighthouse 12). Check instal
 
 Pick one region for both, close to users: functions query the database many times per request.
 
+Production: Supabase project `studi` (ref `leowskmacvgszrofkcxd`, `eu-west-1`) in the ADK organization; Vercel functions in `dub1`. Production secrets are in `web/.env.production.local` on the machine that set it up (gitignored).
+
 1. **Supabase project.** Create it (dashboard, or `pnpm supabase projects create studi --org-id … --region … --db-password …`), then from `web/`:
    ```sh
    SUPABASE_DB_PASSWORD=… APP_URL=https://<production-domain> CRON_SECRET=$(openssl rand -hex 32) scripts/setup-hosted.sh <project-ref>
@@ -71,7 +73,7 @@ Pick one region for both, close to users: functions query the database many time
 3. **Supabase Auth** (dashboard → Authentication):
    - Sign In / Providers: enable Google with the client id and secret; disable Email and Phone.
    - URL Configuration: Site URL = `https://<production-domain>`; Redirect URLs = `https://<production-domain>/**`, `https://*-<vercel-team>.vercel.app/**` (previews), `http://localhost:3000/**`.
-4. **Vercel project** from the GitHub repo, root directory `web`, Functions region matching Supabase (Project Settings → Functions). Environment variables for Production and Preview:
+4. **Vercel project** from the GitHub repo, root directory `web`, Functions region matching Supabase (`vercel.json` pins `dub1`, next to Supabase `eu-west-1`; change both together). Environment variables for Production and Preview:
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys), `GOOGLE_GENERATIVE_AI_API_KEY`, `CRON_SECRET`; optionally `GEMINI_CHAT_MODEL`.
 5. **Smoke test** the deployment (checks pages, PWA files, API protection, the tick secret and that Supabase sends sign-in to Google):
    ```sh
