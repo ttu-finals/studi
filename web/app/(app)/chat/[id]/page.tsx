@@ -17,12 +17,18 @@ async function Conversation({ params }: Pick<PageProps<"/chat/[id]">, "params">)
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: conversation }, { data: rows }, { count: readyDocs }] = await Promise.all([
+  const [conv, msgs, docs] = await Promise.all([
     supabase.from("conversations").select("id, title").eq("id", id).maybeSingle(),
     supabase.from("messages").select("id, role, content, sources").eq("conversation_id", id).order("created_at"),
     supabase.from("documents").select("id", { count: "exact", head: true }).eq("status", "ready"),
   ]);
+  // A failed read must not look like a missing or empty chat: let error.tsx show it.
+  const failed = conv.error ?? msgs.error ?? docs.error;
+  if (failed) throw new Error(`Loading chat ${id} failed: ${failed.message}`);
+  const conversation = conv.data;
   if (!conversation) notFound();
+  const rows = msgs.data;
+  const readyDocs = docs.count;
 
   const messages: StudiUIMessage[] = (rows ?? []).map((m) => ({
     id: String(m.id),

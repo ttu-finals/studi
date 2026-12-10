@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+const PUBLIC_PATHS = ["/login", "/auth", "/offline"];
 
 /** Refreshes the Supabase session cookie and redirects signed-out users to /login. */
 export async function updateSession(request: NextRequest) {
@@ -39,8 +39,11 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const isApi = pathname.startsWith("/api/");
+  // A redirect here would reach a Server Action's fetch as an HTML page it can't use, so actions
+  // check the session themselves (requireUser) and redirect in a way the client follows.
+  const isAction = request.method === "POST" && request.headers.has("next-action");
 
-  if (!signedIn && !isPublic && !isApi) {
+  if (!signedIn && !isPublic && !isApi && !isAction) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

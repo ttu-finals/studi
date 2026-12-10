@@ -12,9 +12,12 @@ export default function ChatLayout({ children }: LayoutProps<"/chat">) {
             New chat
           </Button>
         </form>
-        <Suspense fallback={<p className="px-2 text-sm text-muted-foreground">Loading chats…</p>}>
-          <ConversationList />
-        </Suspense>
+        {/* On phones the list sits above the chat, so keep it short and scrollable. */}
+        <div className="max-h-32 overflow-y-auto md:max-h-none md:flex-1">
+          <Suspense fallback={<p className="px-2 text-sm text-muted-foreground">Loading chats…</p>}>
+            <ConversationList />
+          </Suspense>
+        </div>
       </aside>
       <section className="flex min-w-0 flex-1 flex-col">{children}</section>
     </div>

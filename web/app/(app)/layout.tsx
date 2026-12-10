@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { InstallButton } from "@/components/pwa/install-button";
+import { SessionWatcher } from "@/components/session-watcher";
 import { UserMenu } from "./user-menu";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b px-4 py-3">
+      <header className="flex items-center justify-between gap-2 border-b px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <nav className="flex items-center gap-4">
           <Link href="/" className="font-semibold">
             Studi
@@ -17,11 +19,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             Documents
           </Link>
         </nav>
-        <Suspense fallback={null}>
-          <UserMenu />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <InstallButton />
+          <Suspense fallback={null}>
+            <UserMenu />
+          </Suspense>
+        </div>
       </header>
       <main className="flex-1 p-4">{children}</main>
+      <SessionWatcher />
     </div>
   );
 }

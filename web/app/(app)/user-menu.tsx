@@ -24,7 +24,7 @@ export async function UserMenu() {
   return (
     <div className="flex items-center gap-3 text-sm">
       {name && (
-        <span className="text-muted-foreground">
+        <span className="hidden text-muted-foreground sm:inline">
           {name} · {profile.school.short_name}
         </span>
       )}

@@ -1,6 +1,6 @@
 # RagApi → PWA: Architecture and Migration Plan
 
-Status: Phases 0 (code), 1, 2 and 3 done (2026-12-10) — app lives in `web/` on the `pwa` branch. Next: Phase 4.
+Status: Phases 0 (code), 1–4 done (2026-12-10) — app lives in `web/` on the `pwa` branch. Next: Phase 5.
 
 ## 0. Decisions
 
@@ -168,6 +168,7 @@ tests/                 Vitest: cleaner, chunkers, prompt
 - Serwist service worker caching only the app's own files (never `/api` or `/auth`).
 - Error states instead of empty lists; a lapsed session redirects to login.
 - **Exit:** installs on Android and iOS; Lighthouse PWA check passes.
+- *Done differently:* a hand-written `public/sw.js` instead of Serwist. Serwist's Turbopack route doesn't support `cacheComponents`, and its default caching stores signed-in pages, which would leave one user's documents readable on a shared device. Lighthouse dropped its PWA category, so installability is checked with Chrome's own test (DevTools → Application → Manifest).
 
 ### Phase 5: Deploy and cut-over
 - Vercel production environment variables.

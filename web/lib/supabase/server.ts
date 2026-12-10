@@ -1,6 +1,8 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import type { Database } from "./database.types";
 
 /** Supabase client acting as the signed-in user (RLS applies). */
@@ -35,4 +37,32 @@ export async function getUserId() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   return data?.claims.sub ?? null;
+}
+
+/** /login, returning to `next` after sign-in. */
+export function loginUrl(next: string) {
+  const path = safeNext(next);
+  return path === "/" ? "/login" : `/login?next=${encodeURIComponent(path)}`;
+}
+
+/**
+ * For Server Actions and pages: the signed-in user, or a redirect to /login when the session has
+ * lapsed. Actions check this themselves; proxy.ts doesn't redirect action requests (see there).
+ */
+export async function requireUser() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub;
+  if (!userId) {
+    // Return to the page the action was called from.
+    const referer = (await headers()).get("referer");
+    let next = "/";
+    try {
+      if (referer) next = new URL(referer).pathname;
+    } catch {
+      // malformed Referer: go home after sign-in
+    }
+    redirect(loginUrl(next));
+  }
+  return { supabase, userId };
 }

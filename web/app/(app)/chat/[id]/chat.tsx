@@ -15,6 +15,9 @@ type Props = { id: string; title: string; initialMessages: StudiUIMessage[]; has
 
 /** Errors from /api/chat are JSON ({ error }) with a user-safe message. */
 function errorText(error: Error) {
+  if (!navigator.onLine || /failed to fetch|load failed|networkerror/i.test(error.message)) {
+    return "You're offline. Check your connection and try again.";
+  }
   try {
     const parsed = JSON.parse(error.message) as { error?: string };
     if (parsed.error) return parsed.error;
@@ -34,6 +37,14 @@ export function Chat({ id, title, initialMessages, hasDocuments }: Props) {
     messages: initialMessages,
     transport: new DefaultChatTransport({
       api: "/api/chat",
+      // A lapsed session: go to sign-in and come back to this chat.
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+        // A full load, not router.push: drops the signed-out client's in-memory chat state.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        if (response.status === 401) window.location.assign(`/login?next=${encodeURIComponent(`/chat/${id}`)}`);
+        return response;
+      },
       // The server loads history itself; send only the new question.
       prepareSendMessagesRequest: ({ messages, id }) => ({ body: { id, message: messages[messages.length - 1] } }),
     }),

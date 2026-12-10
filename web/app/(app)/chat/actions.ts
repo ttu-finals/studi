@@ -2,17 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function newChat() {
-  const supabase = await createClient();
+  const { supabase } = await requireUser();
   const { data, error } = await supabase.from("conversations").insert({}).select("id").single();
   if (error) {
     console.error("newChat failed:", error.message);
     throw new Error("Couldn't start a new chat.");
   }
+  revalidatePath("/chat", "layout"); // the sidebar lists the new chat
   redirect(`/chat/${data.id}`);
 }
 
@@ -20,7 +21,7 @@ export async function newChat() {
 export async function renameConversation(id: string, title: string) {
   const clean = title.replace(/\s+/g, " ").trim();
   if (!UUID.test(id) || clean.length < 1 || clean.length > 200) return { ok: false as const, error: "Titles can be 1–200 characters." };
-  const supabase = await createClient();
+  const { supabase } = await requireUser();
   const { data, error } = await supabase
     .from("conversations")
     .update({ title: clean, title_is_auto: false })
@@ -33,8 +34,12 @@ export async function renameConversation(id: string, title: string) {
 
 export async function deleteConversation(id: string) {
   if (!UUID.test(id)) return;
-  const supabase = await createClient();
+  const { supabase } = await requireUser();
   const { error } = await supabase.from("conversations").delete().eq("id", id);
-  if (error) console.error("deleteConversation failed:", error.message);
+  if (error) {
+    console.error("deleteConversation failed:", error.message);
+    throw new Error("Couldn't delete the chat.");
+  }
+  revalidatePath("/chat", "layout");
   redirect("/chat");
 }

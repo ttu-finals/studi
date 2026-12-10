@@ -6,7 +6,7 @@ import { DOCUMENT_TYPES, MAX_PDF_BYTES, type DocumentType } from "@/lib/ingest/l
 import { processPending } from "@/lib/ingest/process-batch";
 import { NoTextError, prepareDocument } from "@/lib/ingest/start";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, requireUser } from "@/lib/supabase/server";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -33,7 +33,7 @@ export async function createDocument(input: {
     return { ok: false, error: "PDFs must be 50 MB or smaller." };
   }
 
-  const supabase = await createClient();
+  const { supabase } = await requireUser();
   const { data, error } = await supabase
     .from("documents")
     .insert({ title, type: input.type as DocumentType, original_file_name: fileName })
@@ -114,7 +114,7 @@ export async function deleteDocument(id: string): Promise<Result> {
 /** Loads a document through RLS, so it is found only if it belongs to the signed-in user. */
 async function ownDocument(id: string) {
   if (typeof id !== "string" || !UUID.test(id)) return null;
-  const supabase = await createClient();
+  const { supabase } = await requireUser();
   const { data } = await supabase
     .from("documents")
     .select("id, type, status, pdf_path, text_path")

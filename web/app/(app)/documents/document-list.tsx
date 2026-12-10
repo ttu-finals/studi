@@ -30,6 +30,7 @@ const STATUS: Record<DocumentStatus, { label: string; variant: "default" | "seco
 /** Lists the user's documents and follows status/progress live through Supabase Realtime (RLS applies). */
 export function DocumentList({ initial, userId }: { initial: DocumentRow[]; userId: string }) {
   const [docs, setDocs] = useState(initial);
+  const [live, setLive] = useState(true);
 
   useEffect(() => {
     const supabase = createClient();
@@ -47,7 +48,10 @@ export function DocumentList({ initial, userId }: { initial: DocumentRow[]; user
           });
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") setLive(true);
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setLive(false);
+      });
     return () => {
       void supabase.removeChannel(channel);
     };
@@ -57,12 +61,20 @@ export function DocumentList({ initial, userId }: { initial: DocumentRow[]; user
     return <p className="text-sm text-muted-foreground">No documents yet. Upload a PDF to get started.</p>;
   }
 
+  const indexing = docs.some((d) => d.status === "queued" || d.status === "processing");
   return (
+    <div className="flex flex-col gap-2">
+      {!live && indexing && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Live progress is paused. Refresh the page to see the latest status.
+        </p>
+      )}
     <ul className="flex flex-col divide-y rounded-xl border">
       {docs.map((doc) => (
         <DocumentItem key={doc.id} doc={doc} onRemoved={() => setDocs((d) => d.filter((x) => x.id !== doc.id))} />
       ))}
     </ul>
+    </div>
   );
 }
 

@@ -48,6 +48,16 @@ Golden tests (`tests/golden/`) check the TypeScript cleaner/chunkers against the
 
 Live end-to-end test (uses Gemini quota): `pnpm build && pnpm start`, then `RUN_GEMINI_LIVE=1 pnpm vitest run tests/chat.live.test.ts` (set `APP_URL` if the app is not on port 3000).
 
+## Installable app (PWA)
+
+- `app/manifest.ts`, icons in `public/icons/` (sources: `icon.svg`, `icon-maskable.svg`), `app/apple-icon.png`, `app/icon.svg`.
+- `public/sw.js` is a small hand-written service worker, registered in production only (`components/pwa/register-service-worker.tsx`). It caches the content-hashed `/_next/static` files, the icons and an `/offline` page, and nothing else: pages, RSC payloads, `/api` and `/auth` always go to the network, so no user data is stored on the device. Its URL carries the build id, so each deploy installs a fresh worker.
+- `experimental.useOffline` keeps navigations and Server Actions pending while offline and retries them; `components/pwa/offline-banner.tsx` says so.
+- Install: Chrome/Edge/Android get an "Install app" button; on iOS the button explains Share → Add to Home Screen.
+- Sessions: `proxy.ts` sends signed-out page requests to `/login?next=…`. Server Actions check the session themselves (`requireUser()`) so their redirect reaches the client; `/api/chat` 401s send the browser to sign-in; `SessionWatcher` reacts to a session ending in the browser.
+
+Lighthouse no longer has a PWA category (removed in Lighthouse 12). Check installability in Chrome DevTools → Application → Manifest, which runs the same test Chrome uses before offering to install.
+
 ## Hosted (Supabase + Vercel)
 
 - Supabase dashboard → Authentication → Sign In / Providers → Google: paste client id and secret; disable Email.
