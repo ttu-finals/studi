@@ -35,7 +35,7 @@ export function GoogleButton({ next }: { next: string }) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-2 sm:w-auto">
+    <div className="flex w-full flex-col gap-2 lg:w-auto lg:self-start">
       <button
         type="button"
         onClick={signIn}

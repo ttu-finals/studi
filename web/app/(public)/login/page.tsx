@@ -15,61 +15,67 @@ const STEPS = [
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
-    <div className="relative isolate flex min-h-dvh flex-1 flex-col overflow-hidden bg-canvas">
+    // Phones and tablets: one screen, no scrolling, the essentials only. Desktop (lg): the full landing page.
+    <div className="relative isolate flex h-dvh flex-1 flex-col overflow-x-hidden overflow-y-auto bg-canvas lg:h-auto lg:min-h-dvh lg:overflow-visible">
       <div aria-hidden="true" className="bg-grid absolute inset-0 -z-10" />
       <div
         aria-hidden="true"
         className="absolute top-[-20%] left-1/2 -z-10 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-brand/[0.07] blur-3xl"
       />
 
-      <header className="mx-auto flex w-full max-w-6xl items-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8">
+      <header className="mx-auto flex w-full max-w-md items-center px-6 lg:max-w-6xl pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8">
         <Logo />
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-14 px-5 py-10 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-16">
-        <section className="flex flex-col items-start">
-          {/* The pitch deck's motif: a short coral bar over a small uppercase line. */}
-          <span aria-hidden="true" className="h-1 w-10 rounded-full bg-brand" />
-          <p className="mt-3 text-[11px] font-semibold tracking-[0.1em] text-brand-ink uppercase sm:text-xs sm:tracking-[0.18em]">
-            Your notes. Your learning. Your progress.
-          </p>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 lg:max-w-6xl sm:px-8 lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:py-16">
+        <section className="flex flex-1 flex-col lg:flex-none">
+          <div className="flex flex-1 flex-col justify-center lg:flex-none">
+            {/* The pitch deck's motif: a short coral bar over a small uppercase line. */}
+            <span aria-hidden="true" className="h-1 w-10 rounded-full bg-brand" />
+            <p className="mt-3 text-[11px] font-semibold tracking-[0.1em] text-brand-ink uppercase sm:text-xs sm:tracking-[0.18em]">
+              Your notes. Your learning. Your progress.
+            </p>
 
-          <h1 className="mt-4 text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
-            <span className="block">Ask your notes.</span>
-            <span className="block text-balance text-muted-foreground">Get answers you can trust.</span>
-          </h1>
+            <h1 className="mt-4 text-[2.5rem] leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem]">
+              <span className="block">Ask your notes.</span>
+              <span className="block text-balance text-muted-foreground">Get answers you can trust.</span>
+            </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-            Upload your past questions, handouts and lecture notes. Studi answers from them, and only them, and shows you
-            exactly where each answer came from.
-          </p>
-
-          <div className="mt-8 w-full sm:w-auto">
-            <Suspense fallback={<div className="h-12 w-64 rounded-full bg-foreground/10" />}>
-              <SignIn searchParams={props.searchParams} />
-            </Suspense>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:mt-5">
+              <span className="lg:hidden">Answers from your own past questions and handouts, with sources.</span>
+              <span className="hidden lg:inline">
+                Upload your past questions, handouts and lecture notes. Studi answers from them, and only them, and shows
+                you exactly where each answer came from.
+              </span>
+            </p>
           </div>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            <li className="flex items-center gap-1.5">
-              <Lock className="size-3.5" /> Only you can see your documents
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Smartphone className="size-3.5" /> Install it on your phone
-            </li>
-          </ul>
+          <div className="pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pt-8 lg:pb-0">
+            <Suspense fallback={<div className="h-12 w-full rounded-full bg-foreground/10 lg:w-64" />}>
+              <SignIn searchParams={props.searchParams} />
+            </Suspense>
+
+            <ul className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground lg:mt-6 lg:justify-start">
+              <li className="flex items-center gap-1.5">
+                <Lock className="size-3.5" /> Only you can see your documents
+              </li>
+              <li className="hidden items-center gap-1.5 lg:flex">
+                <Smartphone className="size-3.5" /> Install it on your phone
+              </li>
+            </ul>
+          </div>
         </section>
 
-        <section className="mx-auto w-full max-w-md lg:max-w-none lg:pl-6">
+        <section className="hidden w-full lg:block lg:pl-6">
           <AnswerPreview />
         </section>
       </main>
 
-      <section aria-labelledby="how" className="mx-auto w-full max-w-6xl px-5 pb-12 sm:px-8">
+      <section aria-labelledby="how" className="mx-auto hidden w-full max-w-6xl px-8 pb-12 lg:block">
         <h2 id="how" className="sr-only">
           How Studi works
         </h2>
-        <ol className="grid gap-3 sm:grid-cols-3">
+        <ol className="grid grid-cols-3 gap-3">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="flex gap-4 rounded-2xl border bg-background/70 p-5 backdrop-blur">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
@@ -87,7 +93,7 @@ export default function LoginPage(props: PageProps<"/login">) {
         </ol>
       </section>
 
-      <footer className="mx-auto w-full max-w-6xl px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground sm:px-8">
+      <footer className="mx-auto hidden w-full max-w-6xl px-8 pb-6 text-xs text-muted-foreground lg:block">
         Studi · Answers are drawn from the documents you upload. Always double-check before an exam.
       </footer>
     </div>
