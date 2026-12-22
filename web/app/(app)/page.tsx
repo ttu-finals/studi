@@ -11,6 +11,7 @@ import { computeInsights, MASTERY_LABEL, type Insights } from "@/lib/quiz/insigh
 import { loadQuizHistory } from "@/lib/quiz/load";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { GettingStarted } from "@/components/onboarding/getting-started";
+import {connection } from "next/server";
 
 /** Ghana is on UTC all year; schools are all in Ghana. */
 function greeting(now: Date) {
@@ -31,6 +32,8 @@ export default function HomePage() {
 }
 
 async function Home() {
+  await connection();
+
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub ?? "";

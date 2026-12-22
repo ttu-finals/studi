@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { SignOutForm } from "@/components/offline/sign-out-form";
+import { connection } from "next/server";
 
 /**
  * Reads the session at request time; streamed inside <Suspense> so the shell stays static.
@@ -10,6 +11,8 @@ import { SignOutForm } from "@/components/offline/sign-out-form";
  * Account tab in the bottom nav.
  */
 export async function UserMenu() {
+  await connection();
+  
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   // proxy.ts is the primary gate; this is defence in depth.
