@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ConversationLinks, type ConversationSummary } from "./conversation-links";
+import { connection } from "next/server";
 
 /** Strips the most common markdown so previews read as plain text. */
 function preview(text: string) {
@@ -13,10 +14,12 @@ function preview(text: string) {
 }
 
 export async function ConversationList({ variant }: { variant: "sidebar" | "page" }) {
+await connection();
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("conversations")
-    .select("id, title, updated_at, messages(content, role, created_at)")
+    .select("id, title, updated_at, is_pinned, is_completed, is_archived, messages(content, role, created_at)")
     .order("updated_at", { ascending: false })
     .order("created_at", { referencedTable: "messages", ascending: false })
     .limit(1, { referencedTable: "messages" })
@@ -33,6 +36,9 @@ export async function ConversationList({ variant }: { variant: "sidebar" | "page
       id: c.id,
       title: c.title,
       updatedAt: c.updated_at,
+      isPinned: c.is_pinned,
+      isCompleted: c.is_completed,
+      isArchived: c.is_archived,
       preview: last ? `${last.role === "user" ? "You: " : ""}${preview(last.content)}` : null,
     };
   });
