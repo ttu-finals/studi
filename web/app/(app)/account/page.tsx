@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SignOutForm } from "@/components/offline/sign-out-form";
 import { Avatar } from "../user-menu";
 import { DowngradeButton, UpgradeButton } from "./plan-buttons";
+import { connection } from "next/server";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -28,6 +29,8 @@ export default function AccountPage() {
 }
 
 async function AccountDetails() {
+  await connection();
+  
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;

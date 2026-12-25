@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import { UpgradeButton } from "../account/plan-buttons";
 import { NewQuizForm } from "./new-quiz-form";
+import { connection } from "next/server";
 
 export const metadata: Metadata = { title: "Quizzes" };
 // Writing a quiz is one model call of ~10–30 s.
@@ -35,6 +36,8 @@ export default function QuizzesPage() {
 }
 
 async function QuizzesContent() {
+  await connection();
+  
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims.sub) redirect("/login?next=/quizzes");

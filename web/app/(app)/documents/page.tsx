@@ -10,6 +10,7 @@ import { PageTransition, Reveal } from "@/components/motion/page-transition";
 import { Skeleton, SkeletonList } from "@/components/ui/skeleton";
 import { DocumentList } from "./document-list";
 import { UploadDialog } from "./upload-dialog";
+import { connection } from "next/server";
 
 // Server actions on this page start embedding with after(); give them the full budget.
 export const maxDuration = 300;
@@ -27,6 +28,7 @@ export default function DocumentsPage() {
 }
 
 async function Library() {
+  await connection();
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;

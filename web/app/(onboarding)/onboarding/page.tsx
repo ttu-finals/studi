@@ -5,6 +5,7 @@ import { Logo } from "@/components/brand/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { SchoolForm } from "./school-form";
+import {connection } from "next/server";
 
 export default function OnboardingPage() {
   return (
@@ -34,6 +35,8 @@ export default function OnboardingPage() {
 }
 
 async function SchoolPicker() {
+  await connection();
+  
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;

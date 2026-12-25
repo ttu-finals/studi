@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageTransition, Reveal } from "@/components/motion/page-transition";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Chat } from "./chat";
+import { connection } from "next/server";
 
 export default function ConversationPage({ params }: PageProps<"/chat/[id]">) {
   return (
@@ -18,6 +19,8 @@ export default function ConversationPage({ params }: PageProps<"/chat/[id]">) {
 }
 
 async function Conversation({ params }: Pick<PageProps<"/chat/[id]">, "params">) {
+  await connection();
+  
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 

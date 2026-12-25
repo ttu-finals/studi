@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,5 +27,6 @@ export async function saveSchool(_prev: SaveSchoolState, formData: FormData): Pr
     return { error: "Couldn't save your school. Please try again." };
   }
 
+  revalidatePath("/", "layout");
   redirect("/");
 }
